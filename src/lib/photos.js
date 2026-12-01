@@ -1,5 +1,11 @@
 import { supabase } from './supabase'
 
+// The stored sample file is a tiny solid red square. This public-domain photo
+// (Matthew Paul Argall, released to the public domain) stands in for it.
+const REPLACED_PHOTOS = {
+  '1fb9d88f-c1c5-41d8-a99c-63ba11b98c77/public/39a8fd30-c227-4f82-a46f-5835e62646be.png': '/samples/black-umbrella.jpg',
+}
+
 export function hidesPhoto(item) {
   if (!item) return false
   return item.categories?.slug === 'id_cards' || item.photo_path?.includes('/id/')
@@ -31,6 +37,9 @@ export async function signedPhotoMap(paths) {
   const map = {}
   for (const row of data) {
     if (row.signedUrl && !row.error) map[row.path] = row.signedUrl
+  }
+  for (const path of unique) {
+    if (REPLACED_PHOTOS[path]) map[path] = REPLACED_PHOTOS[path]
   }
   return map
 }

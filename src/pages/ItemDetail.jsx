@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router-dom'
 import MiniMap from '../components/MiniMap'
 import StatusBadge from '../components/StatusBadge'
 import ItemCard from '../components/ItemCard'
+import CategoryIcon from '../components/CategoryIcon'
 import { useAuth } from '../auth'
 import { useI18n } from '../i18n'
 import { supabase } from '../lib/supabase'
@@ -91,7 +92,7 @@ export default function ItemDetail() {
       <div className="detail-top">
         <div>
           <div className="photo-frame">
-            {photos[active] ? <img src={photos[active]} alt={item.title} /> : <p>{hidesPhoto(item) ? t('photoHidden') : ''}</p>}
+            {photos[active] ? <img src={photos[active]} alt={item.title} /> : <CategoryIcon slug={item.categories?.slug} />}
           </div>
           {photos.length > 1 && (
             <div className="thumbs">
