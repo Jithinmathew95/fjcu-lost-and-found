@@ -31,13 +31,41 @@ function toMinutes(value) {
   return hour * 60 + minute
 }
 
-export function isOpenNow(hoursWeekly, date = new Date()) {
-  const slots = Array.isArray(hoursWeekly) ? hoursWeekly : []
-  const { day, minutes } = taipeiParts(date)
-  return slots.some((slot) => {
-    const days = slot.days || []
-    return days.includes(day) && minutes >= toMinutes(slot.open) && minutes < toMinutes(slot.close)
+// A close time at or before the open time runs past midnight, such as 16:30–08:00.
+function coversMinute(open, close, minutes) {
+  if (close > open) return minutes >= open && minutes < close
+  if (close < open) return minutes >= open || minutes < close
+  return false
+}
+
+// The first published schedule stopped at 22:00. Treat that exact list as
+// 16:30–08:00 on weekdays and all day on weekends, until Lists saves a new one.
+const SEEDED_AFTER_HOURS = [
+  { days: [1, 2, 3, 4, 5], open: '16:30', close: '22:00' },
+  { days: [0, 6], open: '08:00', close: '22:00' },
+]
+const AFTER_HOURS = [
+  { days: [1, 2, 3, 4, 5], open: '16:30', close: '08:00' },
+  { days: [0, 6], open: '00:00', close: '24:00' },
+]
+
+function sameSchedule(left, right) {
+  if (!Array.isArray(left) || left.length !== right.length) return false
+  return left.every((slot, index) => {
+    const other = right[index]
+    return slot?.open === other.open && slot?.close === other.close && JSON.stringify(slot?.days) === JSON.stringify(other.days)
   })
+}
+
+export function scheduleHours(hoursWeekly) {
+  return sameSchedule(hoursWeekly, SEEDED_AFTER_HOURS) ? AFTER_HOURS : hoursWeekly
+}
+
+export function isOpenNow(hoursWeekly, date = new Date()) {
+  const slots = scheduleHours(hoursWeekly)
+  const list = Array.isArray(slots) ? slots : []
+  const { day, minutes } = taipeiParts(date)
+  return list.some((slot) => (slot.days || []).includes(day) && coversMinute(toMinutes(slot.open), toMinutes(slot.close), minutes))
 }
 
 export function upcomingSlots(hoursWeekly, daysAhead = 7) {
@@ -51,16 +79,20 @@ export function upcomingSlots(hoursWeekly, daysAhead = 7) {
     const dateLabel = taipeiDay(dayDate)
     for (const slot of slots) {
       if (!(slot.days || []).includes(weekday)) continue
-      let minute = toMinutes(slot.open)
-      const end = toMinutes(slot.close)
-      while (minute + 30 <= end) {
-        const hour = String(Math.floor(minute / 60)).padStart(2, '0')
-        const min = String(minute % 60).padStart(2, '0')
-        const startsAt = new Date(`${dateLabel}T${hour}:${min}:00+08:00`)
-        if (startsAt.getTime() > Date.now()) {
-          results.push({ value: startsAt.toISOString(), label: `${dateLabel} ${hour}:${min}` })
+      const open = toMinutes(slot.open)
+      const close = toMinutes(slot.close)
+      const ranges = close > open ? [[open, close]] : close < open ? [[open, 24 * 60], [0, close]] : []
+      for (const [start, end] of ranges) {
+        let minute = start
+        while (minute + 30 <= end) {
+          const hour = String(Math.floor(minute / 60)).padStart(2, '0')
+          const min = String(minute % 60).padStart(2, '0')
+          const startsAt = new Date(`${dateLabel}T${hour}:${min}:00+08:00`)
+          if (startsAt.getTime() > Date.now()) {
+            results.push({ value: startsAt.toISOString(), label: `${dateLabel} ${hour}:${min}` })
+          }
+          minute += 30
         }
-        minute += 30
       }
     }
   }

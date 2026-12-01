@@ -29,6 +29,7 @@ export async function removeItemPhoto(path) {
   await supabase.storage.from('item-photos').remove([path])
 }
 
+// public/demo/umbrella.jpg is "Folding umbrella 01" by Kritzolina, CC BY-SA 4.0, Wikimedia Commons.
 function localPhoto(path) {
   if (REPLACED_PHOTOS[path]) return REPLACED_PHOTOS[path]
   if (path?.startsWith('demo/')) return `/${path}`

@@ -1,7 +1,7 @@
 const HOURS = {
   'Mon–Fri 08:00–12:00 and 13:00–16:30, except national holidays': '週一至週五 08:00–12:00、13:00–16:30（國定假日除外）',
   'Mon–Fri 15:00–22:00, except national holidays': '週一至週五 15:00–22:00（國定假日除外）',
-  'Weekends, national holidays, and after office hours': '週末、國定假日及下班後',
+  'Weekdays 16:30–08:00, and all day on weekends': '週一至週五 16:30–08:00、週末全天',
   'Working days 08:00–12:00 and 13:00–16:30': '上班日 08:00–12:00、13:00–16:30',
 }
 
@@ -16,9 +16,13 @@ const NOTES = {
     '僅限電腦教室物品。學期中，非貴重物品可放在開放實驗室 ES400、LE404、SF340-1。',
 }
 
+const SEEDED_HOURS = 'Weekends, national holidays, and after office hours'
+const AFTER_HOURS_TEXT = 'Weekdays 16:30–08:00, and all day on weekends'
+
 export function localizedHours(hours, lang) {
-  if (lang !== 'zh' || !hours) return hours || ''
-  return HOURS[hours] || hours
+  const text = hours === SEEDED_HOURS ? AFTER_HOURS_TEXT : hours
+  if (lang !== 'zh' || !text) return text || ''
+  return HOURS[text] || text
 }
 
 export function localizedBuilding(building, lang) {

@@ -116,7 +116,7 @@ export default function Home() {
                   <Link className="category-tile" key={category.id} to={`/found?category=${category.id}`}>
                     <span className="category-badge"><CategoryIcon slug={category.slug} /></span>
                     <strong>{localizedName(category, lang)}</strong>
-                    <span className="muted">{count === 1 ? t('itemCountOne') : t('itemCount').replace('{n}', String(count))}</span>
+                    <span className="muted">{count === 0 ? t('noneYet') : count === 1 ? t('itemCountOne') : t('itemCount').replace('{n}', String(count))}</span>
                   </Link>
                 )
               })}
