@@ -6,7 +6,7 @@ import ItemCard from '../components/ItemCard'
 import { useAuth } from '../auth'
 import { useI18n } from '../i18n'
 import { supabase } from '../lib/supabase'
-import { ITEM_FIELDS, formatWhen, localizedName } from '../lib/format'
+import { ITEM_FIELDS, formatWhen, localizedName, matchReason } from '../lib/format'
 import { hidesPhoto, signedPhotoMap } from '../lib/photos'
 import { isOpenNow } from '../lib/hours'
 
@@ -47,22 +47,22 @@ export default function ItemDetail() {
       const map = await signedPhotoMap(visible)
       if (!alive) return
       setPhotos(visible.map((path) => map[path]).filter(Boolean))
-      const { data: more } = await supabase.from('items').select(ITEM_FIELDS).eq('category_id', data.category_id).neq('id', data.id).limit(4)
-      const rows = more || []
-      setSimilar(rows)
-      setSimilarPhotos(await signedPhotoMap(rows.filter((row) => !hidesPhoto(row)).map((row) => row.photo_path)))
       const { data: ids } = await supabase.rpc('matching_item_ids', { p_item_id: data.id })
       const matchIds = (ids || []).map((row) => (typeof row === 'object' ? row.matching_item_ids : row)).filter(Boolean)
+      let matchRows = []
       if (matchIds.length) {
         const { data: matched } = await supabase.from('items').select(ITEM_FIELDS).in('id', matchIds)
-        const matchRows = matched || []
-        if (!alive) return
-        setMatches(matchRows)
-        setMatchPhotos(await signedPhotoMap(matchRows.filter((row) => !hidesPhoto(row)).map((row) => row.photo_path)))
-      } else if (alive) {
-        setMatches([])
-        setMatchPhotos({})
+        matchRows = matched || []
       }
+      if (!alive) return
+      setMatches(matchRows)
+      setMatchPhotos(await signedPhotoMap(matchRows.filter((row) => !hidesPhoto(row)).map((row) => row.photo_path)))
+      const skip = new Set(matchIds.map(Number))
+      const { data: more } = await supabase.from('items').select(ITEM_FIELDS).eq('category_id', data.category_id).neq('id', data.id).limit(16)
+      const rows = (more || []).filter((row) => !skip.has(Number(row.id))).slice(0, 8)
+      if (!alive) return
+      setSimilar(rows)
+      setSimilarPhotos(await signedPhotoMap(rows.filter((row) => !hidesPhoto(row)).map((row) => row.photo_path)))
     }
     load()
     return () => { alive = false }
@@ -128,16 +128,24 @@ export default function ItemDetail() {
       {matches.length === 0 ? <p className="empty">{t('noMatches')}</p> : (
         <section>
           <h2>{t('matches')}</h2>
-          <div className="card-grid">
-            {matches.map((row) => <ItemCard key={row.id} item={row} photoUrl={matchPhotos[row.photo_path]} />)}
+          <div className="related-grid">
+            {matches.map((row) => (
+              <ItemCard
+                key={row.id}
+                item={row}
+                photoUrl={matchPhotos[row.photo_path]}
+                label={t('matchOne')}
+                reason={matchReason(item, row, t)}
+              />
+            ))}
           </div>
         </section>
       )}
       {similar.length === 0 ? <p className="empty">{t('noSimilar')}</p> : (
         <section>
           <h2>{t('similar')}</h2>
-          <div className="card-grid">
-            {similar.map((row) => <ItemCard key={row.id} item={row} photoUrl={similarPhotos[row.photo_path]} />)}
+          <div className="related-grid">
+            {similar.map((row) => <ItemCard key={row.id} item={row} photoUrl={similarPhotos[row.photo_path]} parts />)}
           </div>
         </section>
       )}

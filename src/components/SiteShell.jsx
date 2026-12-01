@@ -17,6 +17,7 @@ export default function SiteShell() {
   const auth = useAuth()
   const [open, setOpen] = useState(false)
   const [accountOpen, setAccountOpen] = useState(false)
+  const [dropsClosed, setDropsClosed] = useState(false)
   const [unread, setUnread] = useState(0)
 
   useEffect(() => {
@@ -48,6 +49,8 @@ export default function SiteShell() {
   function close() {
     setOpen(false)
     setAccountOpen(false)
+    setDropsClosed(true)
+    if (document.activeElement instanceof HTMLElement) document.activeElement.blur()
   }
 
   return (
@@ -67,7 +70,7 @@ export default function SiteShell() {
           </Link>
           <div className="brand-actions">
             {auth.isStaff && <Link className="staff-link" to="/admin" onClick={close}>{t('staffLink')}</Link>}
-            <button className="menu-toggle" type="button" onClick={() => setOpen((value) => !value)}>
+            <button className="menu-toggle" type="button" onClick={() => { setDropsClosed(false); setOpen((value) => !value) }}>
               {open ? t('closeMenu') : t('menu')}
             </button>
           </div>
@@ -75,14 +78,14 @@ export default function SiteShell() {
         <nav className={open ? 'menu-bar open' : 'menu-bar'}>
           <div className="wrap menu-inner">
           <MenuLink to="/" onClick={close}>{t('home')}</MenuLink>
-          <div className="menu-drop">
+          <div className={dropsClosed ? 'menu-drop shut' : 'menu-drop'} onMouseLeave={() => setDropsClosed(false)} onFocus={() => setDropsClosed(false)}>
             <span>{t('board')}</span>
             <div className="dropdown">
               <MenuLink to="/found" onClick={close}>{t('foundItems')}</MenuLink>
               <MenuLink to="/lost" onClick={close}>{t('lostReports')}</MenuLink>
             </div>
           </div>
-          <div className="menu-drop">
+          <div className={dropsClosed ? 'menu-drop shut' : 'menu-drop'} onMouseLeave={() => setDropsClosed(false)} onFocus={() => setDropsClosed(false)}>
             <span>{t('visit')}</span>
             <div className="dropdown">
               <MenuLink to="/offices" onClick={close}>{t('offices')}</MenuLink>
@@ -102,7 +105,7 @@ export default function SiteShell() {
                   <span aria-hidden="true">🔔</span>
                   {unread > 0 && <em>{unread}</em>}
                 </Link>
-                <div className={accountOpen ? 'menu-drop account-drop open' : 'menu-drop account-drop'}>
+                <div className={`${accountOpen ? 'menu-drop account-drop open' : 'menu-drop account-drop'}${dropsClosed ? ' shut' : ''}`} onMouseLeave={() => setDropsClosed(false)} onFocus={() => setDropsClosed(false)}>
                   <button type="button" onClick={() => setAccountOpen((value) => !value)}>{auth.profile?.name || t('account')}</button>
                   <div className="dropdown">
                     <MenuLink to="/dashboard" onClick={close}>{t('dashboard')}</MenuLink>

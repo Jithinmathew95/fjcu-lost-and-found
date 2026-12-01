@@ -32,6 +32,41 @@ export function localizedName(row, lang) {
   return row.name || ''
 }
 
+function pointOf(item) {
+  if (item?.latitude != null && item?.longitude != null) return { lat: Number(item.latitude), lng: Number(item.longitude) }
+  if (!item?.places || item.places.name === 'Other') return null
+  if (item.places.latitude == null || item.places.longitude == null) return null
+  return { lat: Number(item.places.latitude), lng: Number(item.places.longitude) }
+}
+
+function distanceMeters(a, b) {
+  const radius = 6371000
+  const rad = (degrees) => degrees * Math.PI / 180
+  const dLat = rad(b.lat - a.lat)
+  const dLng = rad(b.lng - a.lng)
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(rad(a.lat)) * Math.cos(rad(b.lat)) * Math.sin(dLng / 2) ** 2
+  return Math.round(2 * radius * Math.asin(Math.min(1, Math.sqrt(h))))
+}
+
+export function matchReason(item, other, t) {
+  const from = pointOf(item)
+  const to = pointOf(other)
+  let distance = t('placeNotExact')
+  if (from && to) {
+    const meters = distanceMeters(from, to)
+    distance = meters >= 1000
+      ? t('kmAway').replace('{n}', (meters / 1000).toFixed(meters >= 10000 ? 0 : 1))
+      : t('metersAway').replace('{n}', String(meters))
+  } else if (item.place_id && item.place_id === other.place_id) {
+    distance = t('samePlace')
+  }
+  const fromDate = Date.parse(item.happened_on)
+  const toDate = Date.parse(other.happened_on)
+  const days = Number.isNaN(fromDate) || Number.isNaN(toDate) ? 0 : Math.abs(Math.round((fromDate - toDate) / 86400000))
+  const when = days === 0 ? t('sameDay') : days === 1 ? t('dayApart') : t('daysApart').replace('{n}', String(days))
+  return `${t('sameCategory')} · ${distance} · ${when}`
+}
+
 export const ITEM_FIELDS = `
   id, kind, title, happened_on, photo_path, status, posted_by, created_at,
   latitude, longitude, archived_at, returned_at,
