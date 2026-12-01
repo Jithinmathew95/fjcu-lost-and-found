@@ -40,7 +40,7 @@ revoke all on function private.within_office_hours(bigint, timestamptz) from pub
 
 update public.drop_off_points
 set
-  hours = 'Weekdays 16:30–08:00, and all day on weekends',
+  hours = 'Weekdays from 16:30 to 08:00 the next morning; weekends all day',
   hours_weekly = '[
     {"days":[1,2,3,4,5],"open":"16:30","close":"08:00"},
     {"days":[0,6],"open":"00:00","close":"24:00"}
