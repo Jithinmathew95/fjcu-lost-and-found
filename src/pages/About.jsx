@@ -1,7 +1,10 @@
+import PageBand from '../components/PageBand'
 import { useI18n } from '../i18n'
+import { usePageTitle } from '../lib/usePageTitle'
 
 export default function About() {
   const { t, lang } = useI18n()
+  usePageTitle(t('about'))
   const copy = lang === 'zh'
     ? {
       problem: '拾獲的物品散在不同辦公室，名單更新得慢，而且多半只能親自去認領。學生常常不知道東西在哪一間辦公室。',
@@ -15,9 +18,9 @@ export default function About() {
     }
 
   return (
+    <>
+    <PageBand title={t('about')} intro={t('aboutIntro')} />
     <div className="wrap section">
-      <p className="kicker">{t('aboutLabel')}</p>
-      <h1>{t('about')}</h1>
       <div className="prose">
         <h2>{t('problemTitle')}</h2>
         <p>{copy.problem}</p>
@@ -27,5 +30,6 @@ export default function About() {
         <p>{copy.differ}</p>
       </div>
     </div>
+    </>
   )
 }

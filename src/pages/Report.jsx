@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import MiniMap from '../components/MiniMap'
+import { SkeletonLines } from '../components/Skeleton'
 import { useAuth } from '../auth'
 import { useI18n } from '../i18n'
 import { supabase } from '../lib/supabase'
@@ -57,7 +58,7 @@ export default function Report() {
     if (match) setCategoryId(String(match.id))
   }, [categories, hint])
 
-  if (auth.loading) return <div className="wrap section"><p>{t('loading')}</p></div>
+  if (auth.loading) return <div className="wrap section"><SkeletonLines count={5} /></div>
   if (!auth.session) return <Navigate to="/login" replace state={{ next: `${location.pathname}${location.search}` }} />
 
   const category = categories.find((row) => String(row.id) === categoryId)

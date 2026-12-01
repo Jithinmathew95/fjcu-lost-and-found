@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, Navigate, useLocation } from 'react-router-dom'
 import ItemCard from '../components/ItemCard'
+import { SkeletonCards } from '../components/Skeleton'
 import StatusBadge from '../components/StatusBadge'
 import { useAuth } from '../auth'
 import { useI18n } from '../i18n'
@@ -61,7 +62,7 @@ export default function Dashboard() {
     return () => { supabase.removeChannel(channel) }
   }, [auth.session])
 
-  if (auth.loading) return <div className="wrap section"><p>{t('loading')}</p></div>
+  if (auth.loading) return <div className="wrap section"><SkeletonCards count={3} /></div>
   if (!auth.session) return <Navigate to="/login" replace state={{ next: location.pathname }} />
 
   async function book(claim) {

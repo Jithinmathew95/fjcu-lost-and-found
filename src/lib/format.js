@@ -26,6 +26,13 @@ export function formatWhen(isoDate, lang = 'en') {
   return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
 }
 
+export function formatFullDate(iso, lang = 'en') {
+  if (!iso) return ''
+  const [year, month, day] = iso.slice(0, 10).split('-').map(Number)
+  if (lang === 'zh') return `${year}年${month}月${day}日`
+  return new Date(year, month - 1, day).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })
+}
+
 export function localizedName(row, lang) {
   if (!row) return ''
   if (lang === 'zh' && row.name_zh) return row.name_zh

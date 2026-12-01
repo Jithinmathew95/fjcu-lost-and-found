@@ -1,8 +1,27 @@
-import { useEffect, useState } from 'react'
-import { Link, NavLink, Outlet } from 'react-router-dom'
+import { useEffect, useLayoutEffect, useState } from 'react'
+import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
 import { useAuth } from '../auth'
 import { useI18n } from '../i18n'
 import { supabase } from '../lib/supabase'
+import { localizedName } from '../lib/format'
+
+const PAGE_TITLES = {
+  '/': 'home',
+  '/found': 'foundItems',
+  '/lost': 'lostReports',
+  '/offices': 'offices',
+  '/how-it-works': 'how',
+  '/about': 'about',
+  '/notices': 'notices',
+  '/map': 'map',
+  '/login': 'login',
+  '/signup': 'signup',
+  '/report': 'report',
+  '/dashboard': 'dashboard',
+  '/profile': 'profile',
+  '/notifications': 'notifications',
+  '/admin': 'backOffice',
+}
 
 function MenuLink({ to, children, onClick }) {
   return (
@@ -19,6 +38,13 @@ export default function SiteShell() {
   const [accountOpen, setAccountOpen] = useState(false)
   const [dropsClosed, setDropsClosed] = useState(false)
   const [unread, setUnread] = useState(0)
+  const location = useLocation()
+
+  useLayoutEffect(() => {
+    const key = PAGE_TITLES[location.pathname]
+    if (!key) return
+    document.title = `${t(key)} · ${t('siteName')}`
+  }, [location.pathname, lang, t])
 
   useEffect(() => {
     if (!supabase || !auth.session) {
@@ -136,7 +162,7 @@ function Footer() {
 
   useEffect(() => {
     if (!supabase) return
-    supabase.from('drop_off_points').select('id, name, name_zh, hours, phone').order('sort_order').then(({ data }) => {
+    supabase.from('drop_off_points').select('id, name, name_zh, phone').order('sort_order').then(({ data }) => {
       setOffices(data || [])
     })
   }, [])
@@ -144,25 +170,40 @@ function Footer() {
   return (
     <footer className="site-footer">
       <div className="wrap">
-      <div className="footer-grid">
-        {offices.map((office) => (
-          <section key={office.id}>
-            <h3>{lang === 'zh' ? office.name_zh : office.name}</h3>
-            <p>{office.hours}</p>
-            <p>{office.phone}</p>
+        <div className="footer-grid">
+          <section>
+            <p className="footer-brand">{t('siteName')}</p>
+            <p>{t('footerBlurb')}</p>
+            <p>{t('banner')}</p>
           </section>
-        ))}
-        <section>
-          <h3>{t('footerQuick')}</h3>
-          <p><Link to="/found">{t('foundItems')}</Link></p>
-          <p><Link to="/lost">{t('lostReports')}</Link></p>
-          <p><Link to="/how-it-works">{t('how')}</Link></p>
-          <p><Link to="/about">{t('about')}</Link></p>
-          <p><a href="https://www.net.fju.edu.tw/lost/">{t('bannerLink')}</a></p>
-        </section>
+          <section>
+            <h3>{t('offices')}</h3>
+            <div className="footer-offices">
+              {offices.map((office) => (
+                <p key={office.id}><strong>{localizedName(office, lang)}</strong><span>{office.phone}</span></p>
+              ))}
+            </div>
+          </section>
+          <section>
+            <h3>{t('footerQuick')}</h3>
+            <p><Link to="/found">{t('foundItems')}</Link></p>
+            <p><Link to="/lost">{t('lostReports')}</Link></p>
+            <p><Link to="/how-it-works">{t('how')}</Link></p>
+            <p><Link to="/notices">{t('notices')}</Link></p>
+            <p><Link to="/about">{t('about')}</Link></p>
+            <p><a href="https://www.net.fju.edu.tw/lost/">{t('bannerLink')}</a></p>
+          </section>
+          <section>
+            <h3>{t('forStaff')}</h3>
+            <p><Link to="/admin">{t('staffLink')}</Link></p>
+            <p><Link to="/login">{t('login')}</Link></p>
+          </section>
+        </div>
+        <div className="footer-bar">
+          <p>{t('photoCredit')}</p>
+          <p>{t('copyright')}</p>
+        </div>
       </div>
-      <p className="credit">{t('photoCredit')}</p>
-    </div>
     </footer>
   )
 }

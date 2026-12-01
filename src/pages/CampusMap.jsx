@@ -1,12 +1,15 @@
 import { useEffect, useState } from 'react'
 import MiniMap from '../components/MiniMap'
+import PageBand from '../components/PageBand'
 import { useI18n } from '../i18n'
+import { usePageTitle } from '../lib/usePageTitle'
 import { supabase } from '../lib/supabase'
 
 const COLORS = { open: '#1A9B8A', claimed: '#C4622D', returned: '#8d8a85' }
 
 export default function CampusMap() {
   const { t } = useI18n()
+  usePageTitle(t('map'))
   const [markers, setMarkers] = useState([])
 
   useEffect(() => {
@@ -31,10 +34,11 @@ export default function CampusMap() {
   }, [])
 
   return (
-    <div className="wrap section">
-      <p className="kicker">{t('map')}</p>
-      <h1>{t('map')}</h1>
-      <MiniMap markers={markers} height={520} />
-    </div>
+    <>
+      <PageBand title={t('map')} intro={t('mapIntro')} />
+      <div className="wrap section">
+        <MiniMap markers={markers} height={520} />
+      </div>
+    </>
   )
 }

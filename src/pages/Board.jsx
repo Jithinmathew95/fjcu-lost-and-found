@@ -1,7 +1,10 @@
 import { useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import ItemCard from '../components/ItemCard'
+import PageBand from '../components/PageBand'
+import { SkeletonCards } from '../components/Skeleton'
 import { useI18n } from '../i18n'
+import { usePageTitle } from '../lib/usePageTitle'
 import { supabase } from '../lib/supabase'
 import { ITEM_FIELDS, PAGE_SIZE, localizedName } from '../lib/format'
 import { hidesPhoto, signedPhotoMap } from '../lib/photos'
@@ -14,7 +17,10 @@ export default function Board({ kind }) {
   const [items, setItems] = useState([])
   const [photos, setPhotos] = useState({})
   const [count, setCount] = useState(0)
+  const [ready, setReady] = useState(false)
   const [tick, setTick] = useState(0)
+  const pageTitle = kind === 'found' ? t('foundItems') : t('lostReports')
+  usePageTitle(pageTitle)
   const page = Number(params.get('page') || 1)
   const view = params.get('view') === 'list' ? 'list' : 'grid'
 
@@ -53,12 +59,14 @@ export default function Board({ kind }) {
     if (from) query = query.gte('happened_on', from)
     if (to) query = query.lte('happened_on', to)
     let active = true
+    setReady(false)
     query.then(async ({ data, count: total }) => {
       if (!active) return
       const rows = data || []
       setItems(rows)
       setCount(total || 0)
       setPhotos(await signedPhotoMap(rows.filter((item) => !hidesPhoto(item)).map((item) => item.photo_path)))
+      setReady(true)
     })
     const channel = supabase.channel(`board-${kind}`).on('postgres_changes', { event: '*', schema: 'public', table: 'items' }, () => {
       if (active) setTick((value) => value + 1)
@@ -78,6 +86,8 @@ export default function Board({ kind }) {
   }
 
   return (
+    <>
+    <PageBand title={pageTitle} intro={kind === 'found' ? t('foundIntro') : t('lostIntro')} />
     <div className="wrap layout">
       <aside className="filters">
         <h2>{t('filters')}</h2>
@@ -122,7 +132,6 @@ export default function Board({ kind }) {
       </aside>
       <section>
         <div className="board-toolbar">
-          <h1>{kind === 'found' ? t('foundItems') : t('lostReports')}</h1>
           <div className="row-actions">
             <select aria-label={t('sort')} value={params.get('sort') || 'newest'} onChange={(event) => setParam('sort', event.target.value)}>
               <option value="newest">{t('newest')}</option>
@@ -133,10 +142,13 @@ export default function Board({ kind }) {
             </button>
           </div>
         </div>
-        <div className={view === 'grid' ? 'card-grid' : 'stack'}>
-          {items.map((item) => <ItemCard key={item.id} item={item} photoUrl={photos[item.photo_path]} layout={view} />)}
-        </div>
-        {items.length === 0 && <p className="empty">{t('noItems')}</p>}
+        {!ready && <SkeletonCards count={6} className={view === 'grid' ? 'card-grid' : 'stack'} />}
+        {ready && (
+          <div className={view === 'grid' ? 'card-grid' : 'stack'}>
+            {items.map((item) => <ItemCard key={item.id} item={item} photoUrl={photos[item.photo_path]} layout={view} />)}
+          </div>
+        )}
+        {ready && items.length === 0 && <p className="empty">{t('noItems')}</p>}
         <div className="pager">
           <button className="ghost" type="button" disabled={page <= 1} onClick={() => setParam('page', String(page - 1))}>{t('previous')}</button>
           <span>{t('page')} {page} / {pages}</span>
@@ -144,5 +156,6 @@ export default function Board({ kind }) {
         </div>
       </section>
     </div>
+    </>
   )
 }

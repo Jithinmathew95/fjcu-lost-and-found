@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, Navigate, useLocation } from 'react-router-dom'
+import { SkeletonLines } from '../components/Skeleton'
 import { useAuth } from '../auth'
 import { useI18n } from '../i18n'
 import { supabase } from '../lib/supabase'
@@ -29,7 +30,7 @@ export default function Notifications() {
     return () => { supabase.removeChannel(channel) }
   }, [auth.session])
 
-  if (auth.loading) return <div className="wrap section"><p>{t('loading')}</p></div>
+  if (auth.loading) return <div className="wrap section"><SkeletonLines count={4} /></div>
   if (!auth.session) return <Navigate to="/login" replace state={{ next: location.pathname }} />
 
   async function markRead(id) {

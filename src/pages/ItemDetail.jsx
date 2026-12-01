@@ -10,6 +10,9 @@ import { supabase } from '../lib/supabase'
 import { ITEM_FIELDS, formatWhen, localizedName, matchReason } from '../lib/format'
 import { hidesPhoto, signedPhotoMap } from '../lib/photos'
 import { isOpenNow } from '../lib/hours'
+import { localizedBuilding, localizedHours, localizedNote } from '../lib/campusText'
+import { SkeletonLines } from '../components/Skeleton'
+import { usePageTitle } from '../lib/usePageTitle'
 
 export default function ItemDetail() {
   const { id } = useParams()
@@ -25,6 +28,13 @@ export default function ItemDetail() {
   const [copied, setCopied] = useState(false)
   const [loading, setLoading] = useState(true)
   const [tick, setTick] = useState(0)
+  usePageTitle(item?.title || '')
+
+  useEffect(() => {
+    if (!copied) return undefined
+    const timer = setTimeout(() => setCopied(false), 2000)
+    return () => clearTimeout(timer)
+  }, [copied])
 
   useEffect(() => {
     if (!supabase) return undefined
@@ -69,7 +79,7 @@ export default function ItemDetail() {
     return () => { alive = false }
   }, [id, tick])
 
-  if (loading) return <div className="wrap section"><p>{t('loading')}</p></div>
+  if (loading) return <div className="wrap section"><SkeletonLines count={6} /></div>
   if (!item) return <div className="wrap section"><p className="empty">{t('notOnBoard')}</p></div>
 
   const place = item.places
@@ -83,7 +93,21 @@ export default function ItemDetail() {
   const open = held ? isOpenNow(held.hours_weekly) : false
 
   async function share() {
-    await navigator.clipboard.writeText(window.location.href)
+    const url = window.location.href
+    try {
+      await navigator.clipboard.writeText(url)
+    } catch {
+      const field = document.createElement('input')
+      field.value = url
+      field.setAttribute('readonly', '')
+      field.style.position = 'fixed'
+      field.style.left = '-9999px'
+      document.body.appendChild(field)
+      field.select()
+      const copiedOk = document.execCommand('copy')
+      field.remove()
+      if (!copiedOk) return
+    }
     setCopied(true)
   }
 
@@ -106,17 +130,29 @@ export default function ItemDetail() {
         </div>
         <div className="detail-side">
           <div className="item-title-row"><h1>{item.title}</h1><StatusBadge status={item.status} /></div>
-          <p className="muted">{item.kind === 'found' ? t('foundAt') : t('lostAt')} {localizedName(place, lang)} · {formatWhen(item.happened_on, lang)}</p>
-          <p>{localizedName(item.categories, lang)}</p>
+          <p className="detail-meta">
+            <span>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="M12 21s7-6.2 7-11a7 7 0 1 0-14 0c0 4.8 7 11 7 11z" /><circle cx="12" cy="10" r="2.2" /></svg>
+              {item.kind === 'found' ? t('foundAt') : t('lostAt')} {localizedName(place, lang)}
+            </span>
+            <span>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="M5 5h14v15H5z M8 3v4 M16 3v4 M5 9h14" /></svg>
+              {formatWhen(item.happened_on, lang)}
+            </span>
+            <span>
+              <CategoryIcon slug={item.categories?.slug} />
+              {localizedName(item.categories, lang)}
+            </span>
+          </p>
           {held && (
             <article className="office-card">
               <span className={open ? 'pill pill-open' : 'pill pill-returned'}>{open ? t('openNow') : t('closed')}</span>
               <h3>{t('heldAt')}</h3>
               <p>{localizedName(held, lang)}</p>
-              <p>{held.building} · {held.room}</p>
-              <p>{held.hours}</p>
+              <p>{localizedBuilding(held.building, lang)} · {held.room}</p>
+              <p>{localizedHours(held.hours, lang)}</p>
               <p>{held.phone}</p>
-              {held.note && <p className="muted">{held.note}</p>}
+              {held.note && <p className="muted">{localizedNote(held.note, lang)}</p>}
             </article>
           )}
           {pin ? <MiniMap markers={[pin]} height={180} /> : <p className="muted">{t('mapMissing')}</p>}

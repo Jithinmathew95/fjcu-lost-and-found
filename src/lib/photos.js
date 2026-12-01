@@ -29,17 +29,26 @@ export async function removeItemPhoto(path) {
   await supabase.storage.from('item-photos').remove([path])
 }
 
+function localPhoto(path) {
+  if (REPLACED_PHOTOS[path]) return REPLACED_PHOTOS[path]
+  if (path?.startsWith('demo/')) return `/${path}`
+  return ''
+}
+
 export async function signedPhotoMap(paths) {
   const unique = [...new Set(paths.filter(Boolean))]
-  if (!unique.length || !supabase) return {}
-  const { data, error } = await supabase.storage.from('item-photos').createSignedUrls(unique, 60 * 60)
-  if (error || !data) return {}
   const map = {}
+  const remote = []
+  for (const path of unique) {
+    const local = localPhoto(path)
+    if (local) map[path] = local
+    else remote.push(path)
+  }
+  if (!remote.length || !supabase) return map
+  const { data, error } = await supabase.storage.from('item-photos').createSignedUrls(remote, 60 * 60)
+  if (error || !data) return map
   for (const row of data) {
     if (row.signedUrl && !row.error) map[row.path] = row.signedUrl
-  }
-  for (const path of unique) {
-    if (REPLACED_PHOTOS[path]) map[path] = REPLACED_PHOTOS[path]
   }
   return map
 }

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, Navigate, useLocation, useNavigate, useParams } from 'react-router-dom'
 import StatusBadge from '../components/StatusBadge'
+import { SkeletonLines } from '../components/Skeleton'
 import { useAuth } from '../auth'
 import { useI18n } from '../i18n'
 import { supabase } from '../lib/supabase'
@@ -36,7 +37,7 @@ export default function Claim() {
     return () => { active = false }
   }, [id])
 
-  if (auth.loading || loading) return <div className="wrap section"><p>{t('loading')}</p></div>
+  if (auth.loading || loading) return <div className="wrap section"><SkeletonLines count={4} /></div>
   if (!auth.session) return <Navigate to="/login" replace state={{ next: location.pathname }} />
   if (!item) return <div className="wrap section"><p className="empty">{t('notOnBoard')}</p></div>
 
