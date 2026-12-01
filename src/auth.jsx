@@ -60,12 +60,10 @@ export function AuthProvider({ children }) {
         options: { data: { name: name.trim() } },
       })
       if (error) throw error
-      if (data.session) return data
-      const signedIn = await supabase.auth.signInWithPassword({ email, password })
-      if (signedIn.error || !signedIn.data.session) {
-        throw new Error('Sign-up needs email confirmation turned off in this Supabase project. Turn off Confirm email, then try again.')
+      if (!data.session) {
+        throw new Error('Account created. Log in with the same email and password.')
       }
-      return signedIn.data
+      return data
     }
 
     async function signIn({ email, password }) {
