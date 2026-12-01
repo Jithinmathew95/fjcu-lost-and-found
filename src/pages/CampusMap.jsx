@@ -1,0 +1,40 @@
+import { useEffect, useState } from 'react'
+import MiniMap from '../components/MiniMap'
+import { useI18n } from '../i18n'
+import { supabase } from '../lib/supabase'
+
+const COLORS = { open: '#1A9B8A', claimed: '#C4622D', returned: '#8d8a85' }
+
+export default function CampusMap() {
+  const { t } = useI18n()
+  const [markers, setMarkers] = useState([])
+
+  useEffect(() => {
+    if (!supabase) return undefined
+    let active = true
+    async function load() {
+      const { data } = await supabase.from('items').select('id, title, status, latitude, longitude, places (name, latitude, longitude)').eq('kind', 'found').eq('status', 'open')
+      if (!active) return
+      setMarkers((data || []).flatMap((item) => {
+        const lat = item.latitude || (item.places?.name === 'Other' ? null : item.places?.latitude)
+        const lng = item.longitude || (item.places?.name === 'Other' ? null : item.places?.longitude)
+        if (!lat || !lng) return []
+        return [{ id: item.id, lat, lng, label: item.title, href: `/items/${item.id}`, color: COLORS[item.status] || COLORS.open }]
+      }))
+    }
+    load()
+    const channel = supabase.channel('campus-map').on('postgres_changes', { event: '*', schema: 'public', table: 'items' }, load).subscribe()
+    return () => {
+      active = false
+      supabase.removeChannel(channel)
+    }
+  }, [])
+
+  return (
+    <div className="wrap section">
+      <p className="kicker">{t('map')}</p>
+      <h1>{t('map')}</h1>
+      <MiniMap markers={markers} height={520} />
+    </div>
+  )
+}

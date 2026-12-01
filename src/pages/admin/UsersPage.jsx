@@ -1,0 +1,81 @@
+import { useEffect, useState } from 'react'
+import { useAuth } from '../../auth'
+import { useI18n } from '../../i18n'
+import { supabase } from '../../lib/supabase'
+import { localizedName } from '../../lib/format'
+
+const ROLES = ['member', 'desk', 'admin', 'super_admin']
+
+export default function UsersPage() {
+  const auth = useAuth()
+  const { t, lang } = useI18n()
+  const [users, setUsers] = useState([])
+  const [offices, setOffices] = useState([])
+  const [error, setError] = useState('')
+
+  function load() {
+    supabase.from('profiles').select('id, name, email, role, account_kind, staff_application_status, staff_application_office_id, desk_office_id').order('name').then(({ data }) => setUsers(data || []))
+    supabase.from('drop_off_points').select('id, name, name_zh').order('sort_order').then(({ data }) => setOffices(data || []))
+  }
+
+  useEffect(load, [])
+
+  async function setRole(user, role, officeId) {
+    setError('')
+    const { error: rpcError } = await supabase.rpc('set_user_role', {
+      p_user_id: user.id,
+      p_role: role,
+      p_office_id: role === 'desk' ? Number(officeId) : null,
+    })
+    if (rpcError) setError(rpcError.message)
+    else load()
+  }
+
+  const labels = { member: t('roleMember'), desk: t('roleDesk'), admin: t('roleAdmin'), super_admin: t('roleSuper') }
+
+  return (
+    <div>
+      <h1>{t('users')}</h1>
+      {!auth.isSuper && <p>{t('noAccess')}</p>}
+      {error && <p className="error">{error}</p>}
+      {users.map((user) => (
+        <UserRow key={user.id} user={user} offices={offices} lang={lang} labels={labels} canEdit={auth.isSuper} onRole={setRole} onReject={async () => {
+          const { error: rpcError } = await supabase.rpc('reject_desk_application', { p_user_id: user.id })
+          if (rpcError) setError(rpcError.message)
+          else load()
+        }} />
+      ))}
+    </div>
+  )
+}
+
+function UserRow({ user, offices, lang, labels, canEdit, onRole, onReject }) {
+  const { t } = useI18n()
+  const [role, setRole] = useState(user.role)
+  const [officeId, setOfficeId] = useState(user.desk_office_id || user.staff_application_office_id || '')
+  return (
+    <article className="panel">
+      <h2>{user.name}</h2>
+      <p className="muted">{user.email} · {user.account_kind}</p>
+      {user.staff_application_status === 'pending' && <p>{t('pendingApplication')}</p>}
+      <div className="row-actions">
+        <select aria-label={t('status')} value={role} disabled={!canEdit} onChange={(event) => setRole(event.target.value)}>
+          {ROLES.map((value) => <option key={value} value={value}>{labels[value]}</option>)}
+        </select>
+        {role === 'desk' && (
+          <select aria-label={t('offices')} value={officeId} disabled={!canEdit} onChange={(event) => setOfficeId(event.target.value)}>
+            <option value="">{t('offices')}</option>
+            {offices.map((office) => <option key={office.id} value={office.id}>{localizedName(office, lang)}</option>)}
+          </select>
+        )}
+        {canEdit && <button className="btn" type="button" onClick={() => onRole(user, role, officeId)}>{t('save')}</button>}
+        {canEdit && user.staff_application_status === 'pending' && role === 'desk' && (
+          <button className="ghost" type="button" onClick={() => onRole(user, 'desk', officeId || user.staff_application_office_id)}>{t('approveDesk')}</button>
+        )}
+        {canEdit && user.staff_application_status === 'pending' && (
+          <button className="pill pill-reject" type="button" onClick={onReject}>{t('rejectApplication')}</button>
+        )}
+      </div>
+    </article>
+  )
+}

@@ -1,132 +1,193 @@
 import { useEffect, useState } from 'react'
 import { Link, Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
-import PageCard from '../components/PageCard'
+import MiniMap from '../components/MiniMap'
 import { useAuth } from '../auth'
+import { useI18n } from '../i18n'
 import { supabase } from '../lib/supabase'
-import { todayInputValue } from '../lib/format'
+import { todayInputValue, localizedName } from '../lib/format'
 import { removeItemPhoto, uploadItemPhoto } from '../lib/photos'
+import { suggestFromPhoto } from '../lib/tagPhoto'
 
 export default function Report() {
   const auth = useAuth()
+  const { t, lang } = useI18n()
   const location = useLocation()
   const navigate = useNavigate()
   const [params] = useSearchParams()
   const kind = params.get('kind') === 'lost' ? 'lost' : 'found'
+  const presetOffice = params.get('office') || ''
+  const [step, setStep] = useState(1)
   const [categories, setCategories] = useState([])
   const [places, setPlaces] = useState([])
-  const [dropOffs, setDropOffs] = useState([])
+  const [offices, setOffices] = useState([])
+  const [files, setFiles] = useState([])
   const [title, setTitle] = useState('')
   const [categoryId, setCategoryId] = useState('')
   const [placeId, setPlaceId] = useState('')
-  const [dropOffId, setDropOffId] = useState('')
+  const [officeId, setOfficeId] = useState(presetOffice)
   const [happenedOn, setHappenedOn] = useState(todayInputValue())
-  const [file, setFile] = useState(null)
-  const [preview, setPreview] = useState('')
+  const [pin, setPin] = useState(null)
+  const [hint, setHint] = useState('')
   const [error, setError] = useState('')
   const [saving, setSaving] = useState(false)
 
   useEffect(() => {
     if (!supabase) return
-    supabase.from('categories').select('id, name, slug').order('sort_order').then(({ data }) => setCategories(data || []))
-    supabase.from('places').select('id, name').order('sort_order').then(({ data }) => setPlaces(data || []))
-    supabase.from('drop_off_points').select('id, name').order('sort_order').then(({ data }) => setDropOffs(data || []))
+    supabase.from('categories').select('id, name, name_zh, slug').order('sort_order').then(({ data }) => setCategories(data || []))
+    supabase.from('places').select('id, name, name_zh, latitude, longitude').order('sort_order').then(({ data }) => setPlaces(data || []))
+    supabase.from('drop_off_points').select('id, name, name_zh').order('sort_order').then(({ data }) => setOffices(data || []))
   }, [])
 
-  if (auth.loading) return <PageCard title="Report"><p className="empty">Loading…</p></PageCard>
-  if (!auth.session) {
-    return <Navigate to="/login" replace state={{ next: `${location.pathname}${location.search}` }} />
-  }
+  if (auth.loading) return <div className="wrap section"><p>{t('loading')}</p></div>
+  if (!auth.session) return <Navigate to="/login" replace state={{ next: `${location.pathname}${location.search}` }} />
 
   const category = categories.find((row) => String(row.id) === categoryId)
-  const dateLabel = kind === 'found' ? 'Date found' : 'Date lost'
-  const placeLabel = kind === 'found' ? 'Found at' : 'Lost at'
+  const place = places.find((row) => String(row.id) === placeId)
 
-  function onFile(event) {
-    const next = event.target.files?.[0]
-    setFile(next || null)
-    setPreview(next ? URL.createObjectURL(next) : '')
+  async function onFiles(event) {
+    const next = [...files, ...Array.from(event.target.files || [])].slice(0, 3)
+    setFiles(next)
+    event.target.value = ''
+    if (!next[0] || categoryId) return
+    setHint(t('suggesting'))
+    try {
+      const suggestion = await suggestFromPhoto(next[0])
+      const match = categories.find((row) => row.slug === suggestion.slug)
+      if (match) setCategoryId(String(match.id))
+      if (!title) setTitle(suggestion.title)
+      setHint(t('suggested'))
+    } catch {
+      setHint(t('suggestFailed'))
+    }
+  }
+
+  function nextStep() {
+    setError('')
+    if (step === 1 && kind === 'found' && files.length === 0) {
+      setError(t('needPhoto'))
+      return
+    }
+    if (step === 2 && (!title.trim() || !categoryId || !placeId || !happenedOn)) {
+      setError(t('needChoices'))
+      return
+    }
+    setStep((value) => value + 1)
   }
 
   async function onSubmit(event) {
     event.preventDefault()
     setError('')
-    if (!title.trim()) {
-      setError('Enter the item name.')
+    if (!title.trim() || !categoryId || !placeId || !happenedOn) {
+      setError(t('needChoices'))
       return
     }
-    if (!categoryId || !placeId || !happenedOn) {
-      setError('Choose a category, a place, and a date.')
+    if (kind === 'found' && files.length === 0) {
+      setError(t('needPhoto'))
       return
     }
-    if (kind === 'found' && !file) {
-      setError('Add a photo of the found item.')
+    if (kind === 'found' && !officeId) {
+      setError(t('needOffice'))
       return
     }
-    if (kind === 'found' && !dropOffId) {
-      setError('Choose where the item was turned in.')
-      return
-    }
-
     setSaving(true)
-    let photoPath = null
+    const uploaded = []
     try {
-      if (file) {
-        photoPath = await uploadItemPhoto(file, auth.session.user.id, category?.slug)
+      for (const file of files) {
+        uploaded.push(await uploadItemPhoto(file, auth.session.user.id, category?.slug))
       }
-      const { error: insertError } = await supabase.from('items').insert({
+      const { data, error: insertError } = await supabase.from('items').insert({
         kind,
         title: title.trim(),
         category_id: Number(categoryId),
         place_id: Number(placeId),
         happened_on: happenedOn,
-        drop_off_id: kind === 'found' ? Number(dropOffId) : null,
-        photo_path: photoPath,
+        drop_off_id: kind === 'found' ? Number(officeId) : null,
+        photo_path: uploaded[0] || null,
         status: 'open',
         posted_by: auth.session.user.id,
-      })
+        latitude: pin?.lat || null,
+        longitude: pin?.lng || null,
+      }).select('id').single()
       if (insertError) throw insertError
-      navigate('/')
+      if (uploaded.length) {
+        const { error: photoError } = await supabase.from('item_photos').insert(
+          uploaded.map((path, index) => ({ item_id: data.id, photo_path: path, sort_order: index })),
+        )
+        if (photoError) throw photoError
+      }
+      navigate(`/items/${data.id}`)
     } catch (err) {
-      if (photoPath) await removeItemPhoto(photoPath)
+      await Promise.all(uploaded.map((path) => removeItemPhoto(path)))
       setError(err.message || 'Could not post the item.')
       setSaving(false)
     }
   }
 
   return (
-    <PageCard title={kind === 'found' ? 'Report found item' : 'Report lost item'}>
+    <section className="panel narrow">
+      <h1>{kind === 'found' ? t('reportFound') : t('reportLost')}</h1>
+      <div className="progress" aria-hidden="true">
+        {[1, 2, 3].map((number) => <span key={number} className={number <= step ? 'on' : ''} />)}
+      </div>
+      <p className="muted">{step === 1 ? t('photoStep') : step === 2 ? t('detailsStep') : t('officeStep')}</p>
       <form className="stack" onSubmit={onSubmit}>
-        <label className="photo-well">
-          {preview ? <img src={preview} alt="Selected item" /> : 'Tap to add photo'}
-          <input type="file" accept="image/*" onChange={onFile} />
-        </label>
-        <input placeholder="Item name" value={title} onChange={(event) => setTitle(event.target.value)} />
-        <select aria-label="Category" value={categoryId} onChange={(event) => setCategoryId(event.target.value)}>
-          <option value="">Category</option>
-          {categories.map((row) => <option key={row.id} value={row.id}>{row.name}</option>)}
-        </select>
-        <select aria-label={placeLabel} value={placeId} onChange={(event) => setPlaceId(event.target.value)}>
-          <option value="">{placeLabel}</option>
-          {places.map((row) => <option key={row.id} value={row.id}>{row.name}</option>)}
-        </select>
-        <label className="field">
-          <span>{dateLabel}</span>
-          <input type="date" value={happenedOn} onChange={(event) => setHappenedOn(event.target.value)} />
-        </label>
-        {kind === 'found' && (
-          <select aria-label="Drop-off point" value={dropOffId} onChange={(event) => setDropOffId(event.target.value)}>
-            <option value="">Drop-off point</option>
-            {dropOffs.map((row) => <option key={row.id} value={row.id}>{row.name}</option>)}
-          </select>
+        {step === 1 && (
+          <>
+            <label className="photo-well">
+              {files[0] ? <img src={URL.createObjectURL(files[0])} alt="" /> : t('addPhoto')}
+              <input type="file" accept="image/*" capture="environment" onChange={onFiles} />
+            </label>
+            <p className="muted">{t('cameraHint')} {files.length}/3</p>
+            {files.slice(1).map((file) => <p key={file.name}>{file.name}</p>)}
+            {hint && <p className="muted">{hint}</p>}
+          </>
+        )}
+        {step === 2 && (
+          <>
+            <input placeholder={t('itemName')} value={title} onChange={(event) => setTitle(event.target.value)} />
+            <select aria-label={t('category')} value={categoryId} onChange={(event) => setCategoryId(event.target.value)}>
+              <option value="">{t('category')}</option>
+              {categories.map((row) => <option key={row.id} value={row.id}>{localizedName(row, lang)}</option>)}
+            </select>
+            <select aria-label={kind === 'found' ? t('foundAt') : t('lostAt')} value={placeId} onChange={(event) => setPlaceId(event.target.value)}>
+              <option value="">{kind === 'found' ? t('foundAt') : t('lostAt')}</option>
+              {places.map((row) => <option key={row.id} value={row.id}>{localizedName(row, lang)}</option>)}
+            </select>
+            <label>{kind === 'found' ? t('dateFound') : t('dateLost')}
+              <input type="date" value={happenedOn} onChange={(event) => setHappenedOn(event.target.value)} />
+            </label>
+          </>
+        )}
+        {step === 3 && (
+          <>
+            {kind === 'found' && (
+              <select aria-label={t('dropOff')} value={officeId} onChange={(event) => setOfficeId(event.target.value)}>
+                <option value="">{t('dropOff')}</option>
+                {offices.map((row) => <option key={row.id} value={row.id}>{localizedName(row, lang)}</option>)}
+              </select>
+            )}
+            <p>{t('pinOptional')}</p>
+            <p className="muted">{t('pinHint')}</p>
+            <MiniMap
+              height={220}
+              onPick={setPin}
+              markers={pin ? [{ id: 'pin', lat: pin.lat, lng: pin.lng }] : place?.latitude ? [{ id: 'place', lat: place.latitude, lng: place.longitude }] : []}
+            />
+            {pin && <button className="ghost" type="button" onClick={() => setPin(null)}>{t('clearPin')}</button>}
+          </>
         )}
         {error && <p className="error">{error}</p>}
-        <button className="btn" type="submit" disabled={saving}>{saving ? 'Posting…' : 'Post item'}</button>
+        <div className="row-actions">
+          {step > 1 && <button className="ghost" type="button" onClick={() => setStep((value) => value - 1)}>{t('previous')}</button>}
+          {step < 3 && <button className="btn" type="button" onClick={nextStep}>{t('next')}</button>}
+          {step === 3 && <button className="btn" type="submit" disabled={saving}>{saving ? t('posting') : t('post')}</button>}
+        </div>
         <p className="muted">
           <Link to={kind === 'found' ? '/report?kind=lost' : '/report?kind=found'}>
-            {kind === 'found' ? 'I lost something instead' : 'I found something instead'}
+            {kind === 'found' ? t('switchLost') : t('switchFound')}
           </Link>
         </p>
       </form>
-    </PageCard>
+    </section>
   )
 }

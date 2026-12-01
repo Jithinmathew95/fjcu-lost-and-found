@@ -3,6 +3,8 @@ import { supabase } from './lib/supabase'
 
 const AuthContext = createContext(null)
 
+const PROFILE_FIELDS = 'id, name, email, role, account_kind, desk_office_id, staff_application_status, staff_application_office_id'
+
 export function AuthProvider({ children }) {
   const [session, setSession] = useState(null)
   const [profile, setProfile] = useState(null)
@@ -31,33 +33,37 @@ export function AuthProvider({ children }) {
     }
   }, [])
 
+  async function loadProfile(userId) {
+    const { data } = await supabase.from('profiles').select(PROFILE_FIELDS).eq('id', userId).single()
+    return data
+  }
+
   useEffect(() => {
     if (!supabase || !session?.user) {
       setProfile(null)
       return
     }
-
     let active = true
-    supabase
-      .from('profiles')
-      .select('id, name, email, role')
-      .eq('id', session.user.id)
-      .single()
-      .then(({ data }) => {
-        if (active) setProfile(data)
-      })
-
+    loadProfile(session.user.id).then((data) => {
+      if (active) setProfile(data)
+    })
     return () => {
       active = false
     }
   }, [session])
 
   const value = useMemo(() => {
-    async function signUp({ name, email, password }) {
+    async function signUp({ name, email, password, accountKind, deskOfficeId }) {
       const { data, error } = await supabase.auth.signUp({
         email,
         password,
-        options: { data: { name: name.trim() } },
+        options: {
+          data: {
+            name: name.trim(),
+            account_kind: accountKind === 'staff' ? 'staff' : 'student',
+            desk_office_id: deskOfficeId ? String(deskOfficeId) : '',
+          },
+        },
       })
       if (error) throw error
       if (!data.session) {
@@ -77,14 +83,30 @@ export function AuthProvider({ children }) {
       if (error) throw error
     }
 
+    async function refreshProfile() {
+      if (!session?.user) return null
+      const data = await loadProfile(session.user.id)
+      setProfile(data)
+      return data
+    }
+
+    const role = profile?.role
+    const isStaff = role === 'desk' || role === 'admin' || role === 'super_admin'
+    const isAdmin = role === 'admin' || role === 'super_admin'
+    const isSuper = role === 'super_admin'
+
     return {
       session,
       profile,
       loading,
       configured: Boolean(supabase),
+      isStaff,
+      isAdmin,
+      isSuper,
       signUp,
       signIn,
       signOut,
+      refreshProfile,
     }
   }, [session, profile, loading])
 

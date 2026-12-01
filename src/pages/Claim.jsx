@@ -1,15 +1,16 @@
 import { useEffect, useState } from 'react'
 import { Link, Navigate, useLocation, useNavigate, useParams } from 'react-router-dom'
-import PageCard from '../components/PageCard'
 import StatusBadge from '../components/StatusBadge'
 import { useAuth } from '../auth'
+import { useI18n } from '../i18n'
 import { supabase } from '../lib/supabase'
-import { ITEM_FIELDS } from '../lib/format'
+import { ITEM_FIELDS, localizedName } from '../lib/format'
 import { hidesPhoto, signedPhotoMap } from '../lib/photos'
 
 export default function Claim() {
   const { id } = useParams()
   const auth = useAuth()
+  const { t, lang } = useI18n()
   const location = useLocation()
   const navigate = useNavigate()
   const [item, setItem] = useState(null)
@@ -21,11 +22,10 @@ export default function Claim() {
   const [saving, setSaving] = useState(false)
 
   useEffect(() => {
-    if (!supabase) return
+    if (!supabase) return undefined
     let active = true
-    supabase.from('items').select(ITEM_FIELDS).eq('id', id).maybeSingle().then(async ({ data, error: loadError }) => {
+    supabase.from('items').select(ITEM_FIELDS).eq('id', id).maybeSingle().then(async ({ data }) => {
       if (!active) return
-      if (loadError) setError(loadError.message)
       setItem(data)
       if (data && !hidesPhoto(data) && data.photo_path) {
         const map = await signedPhotoMap([data.photo_path])
@@ -33,14 +33,12 @@ export default function Claim() {
       }
       setLoading(false)
     })
-    return () => {
-      active = false
-    }
+    return () => { active = false }
   }, [id])
 
-  if (auth.loading || loading) return <PageCard title="Claim this item"><p className="empty">Loading…</p></PageCard>
+  if (auth.loading || loading) return <div className="wrap section"><p>{t('loading')}</p></div>
   if (!auth.session) return <Navigate to="/login" replace state={{ next: location.pathname }} />
-  if (!item) return <PageCard title="Claim this item"><p className="empty">This item is not on the board.</p></PageCard>
+  if (!item) return <div className="wrap section"><p className="empty">{t('notOnBoard')}</p></div>
 
   const closed = item.kind !== 'found' || item.status !== 'open' || item.posted_by === auth.session.user.id
 
@@ -48,11 +46,11 @@ export default function Claim() {
     event.preventDefault()
     setError('')
     if (!proof.trim()) {
-      setError('Describe something only the owner would know.')
+      setError(t('proofLabel'))
       return
     }
     if (!showId) {
-      setError('Confirm that you will show your student ID at pickup.')
+      setError(t('idCheck'))
       return
     }
     setSaving(true)
@@ -64,45 +62,31 @@ export default function Claim() {
       status: 'pending',
     })
     if (insertError) {
-      setError(insertError.message.includes('duplicate') || insertError.code === '23505'
-        ? 'You already have a claim for this item.'
-        : insertError.message)
+      setError(insertError.code === '23505' ? t('alreadyClaimed') : insertError.message)
       setSaving(false)
       return
     }
-    navigate('/claims')
+    navigate('/dashboard')
   }
 
   return (
-    <PageCard title="Claim this item">
-      <div className="item-row">
-        {hidesPhoto(item) || !photoUrl ? <span className="thumb placeholder" /> : <img className="thumb" src={photoUrl} alt="" />}
-        <div className="grow">
-          <h3><Link className="title-link" to={`/items/${item.id}`}>{item.title}</Link></h3>
-          <p className="muted">{item.places?.name}</p>
-        </div>
-        <StatusBadge status={item.status} />
-      </div>
-      {closed ? (
-        <p className="empty">This item cannot be claimed.</p>
-      ) : (
+    <section className="panel narrow">
+      <h1>{t('claim')}</h1>
+      <p><Link to={`/items/${item.id}`}>{item.title}</Link> · {localizedName(item.places, lang)} <StatusBadge status={item.status} /></p>
+      {photoUrl && <img src={photoUrl} alt="" />}
+      {closed ? <p className="empty">{t('cannotClaim')}</p> : (
         <form className="stack" onSubmit={onSubmit}>
-          <label className="field">
-            <span>Describe something only the owner would know</span>
-            <input
-              placeholder="e.g., a sticker on the handle"
-              value={proof}
-              onChange={(event) => setProof(event.target.value)}
-            />
+          <label>{t('proofLabel')}
+            <input placeholder={t('proofHint')} value={proof} onChange={(event) => setProof(event.target.value)} />
           </label>
           <label className="check">
             <input type="checkbox" checked={showId} onChange={(event) => setShowId(event.target.checked)} />
-            <span>I will show my student ID at pickup</span>
+            <span>{t('idCheck')}</span>
           </label>
           {error && <p className="error">{error}</p>}
-          <button className="btn" type="submit" disabled={saving}>{saving ? 'Sending…' : 'Submit claim'}</button>
+          <button className="btn" type="submit" disabled={saving}>{t('submitClaim')}</button>
         </form>
       )}
-    </PageCard>
+    </section>
   )
 }

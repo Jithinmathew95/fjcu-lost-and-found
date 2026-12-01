@@ -1,11 +1,14 @@
+import { useI18n } from '../i18n'
+
 const LABELS = {
-  open: 'Open',
-  claimed: 'Claimed',
-  returned: 'Returned',
-  pending: 'Pending',
+  open: 'statusOpen',
+  claimed: 'statusClaimed',
+  returned: 'statusReturned',
+  pending: 'statusPending',
 }
 
 export default function StatusBadge({ status }) {
-  const label = LABELS[status] || status
-  return <span className={`pill pill-${status}`}>{label}</span>
+  const { t } = useI18n()
+  const key = LABELS[status]
+  return <span className={`pill pill-${status}`}>{key ? t(key) : status}</span>
 }

@@ -1,71 +1,128 @@
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import PageCard from '../components/PageCard'
+import MiniMap from '../components/MiniMap'
 import StatusBadge from '../components/StatusBadge'
+import ItemCard from '../components/ItemCard'
 import { useAuth } from '../auth'
+import { useI18n } from '../i18n'
 import { supabase } from '../lib/supabase'
-import { ITEM_FIELDS, formatWhen } from '../lib/format'
+import { ITEM_FIELDS, formatWhen, localizedName } from '../lib/format'
 import { hidesPhoto, signedPhotoMap } from '../lib/photos'
+import { isOpenNow } from '../lib/hours'
 
 export default function ItemDetail() {
   const { id } = useParams()
   const auth = useAuth()
+  const { t, lang } = useI18n()
   const [item, setItem] = useState(null)
-  const [photoUrl, setPhotoUrl] = useState('')
-  const [error, setError] = useState('')
+  const [photos, setPhotos] = useState([])
+  const [active, setActive] = useState(0)
+  const [similar, setSimilar] = useState([])
+  const [similarPhotos, setSimilarPhotos] = useState({})
+  const [matches, setMatches] = useState([])
+  const [copied, setCopied] = useState(false)
   const [loading, setLoading] = useState(true)
+  const [tick, setTick] = useState(0)
 
   useEffect(() => {
-    if (!supabase) return
-    let active = true
-    supabase.from('items').select(ITEM_FIELDS).eq('id', id).maybeSingle().then(async ({ data, error: loadError }) => {
-      if (!active) return
-      if (loadError) setError(loadError.message)
-      setItem(data)
-      if (data && !hidesPhoto(data) && data.photo_path) {
-        const map = await signedPhotoMap([data.photo_path])
-        if (active) setPhotoUrl(map[data.photo_path] || '')
-      }
-      setLoading(false)
-    })
-    return () => {
-      active = false
-    }
+    if (!supabase) return undefined
+    const channel = supabase.channel(`item-${id}`).on('postgres_changes', { event: '*', schema: 'public', table: 'items' }, () => setTick((value) => value + 1)).subscribe()
+    return () => { supabase.removeChannel(channel) }
   }, [id])
 
-  const title = 'Item detail'
-  if (loading) return <PageCard title={title}><p className="empty">Loading…</p></PageCard>
-  if (!item) return <PageCard title={title}><p className="empty">This item is not on the board.</p></PageCard>
+  useEffect(() => {
+    if (!supabase) return undefined
+    let alive = true
+    async function load() {
+      const { data } = await supabase.from('items').select(ITEM_FIELDS).eq('id', id).maybeSingle()
+      if (!alive) return
+      setItem(data)
+      setLoading(false)
+      if (!data) return
+      const { data: extra } = await supabase.from('item_photos').select('photo_path, sort_order').eq('item_id', data.id).order('sort_order')
+      const paths = (extra || []).map((row) => row.photo_path)
+      const all = paths.length ? paths : [data.photo_path].filter(Boolean)
+      const visible = hidesPhoto(data) ? [] : all
+      const map = await signedPhotoMap(visible)
+      if (!alive) return
+      setPhotos(visible.map((path) => map[path]).filter(Boolean))
+      const { data: more } = await supabase.from('items').select(ITEM_FIELDS).eq('category_id', data.category_id).neq('id', data.id).limit(4)
+      const rows = more || []
+      setSimilar(rows)
+      setSimilarPhotos(await signedPhotoMap(rows.filter((row) => !hidesPhoto(row)).map((row) => row.photo_path)))
+      const { data: ids } = await supabase.rpc('matching_item_ids', { p_item_id: data.id })
+      const matchIds = (ids || []).map((row) => (typeof row === 'object' ? row.matching_item_ids : row)).filter(Boolean)
+      if (matchIds.length) {
+        const { data: matched } = await supabase.from('items').select(ITEM_FIELDS).in('id', matchIds)
+        if (alive) setMatches(matched || [])
+      } else if (alive) setMatches([])
+    }
+    load()
+    return () => { alive = false }
+  }, [id, tick])
 
-  const hidden = hidesPhoto(item)
-  const placeLine = `${item.kind === 'found' ? 'Found at' : 'Lost at'} ${item.places?.name} · ${formatWhen(item.happened_on)}`
+  if (loading) return <div className="wrap section"><p>{t('loading')}</p></div>
+  if (!item) return <div className="wrap section"><p className="empty">{t('notOnBoard')}</p></div>
+
+  const place = item.places
+  const pin = item.latitude && item.longitude
+    ? { id: 'item', lat: item.latitude, lng: item.longitude, label: item.title }
+    : place?.latitude && place.name !== 'Other'
+      ? { id: 'place', lat: place.latitude, lng: place.longitude, label: localizedName(place, lang) }
+      : null
   const canClaim = item.kind === 'found' && item.status === 'open' && item.posted_by !== auth.session?.user?.id
   const held = item.drop_off_points
+  const open = held ? isOpenNow(held.hours_weekly) : false
+
+  async function share() {
+    await navigator.clipboard.writeText(window.location.href)
+    setCopied(true)
+  }
 
   return (
-    <PageCard title={title}>
-      {error && <p className="error">{error}</p>}
-      <div className="photo-well">
-        {hidden || !photoUrl ? (hidden ? 'Photo hidden' : '[Item photo]') : <img src={photoUrl} alt={item.title} />}
+    <div className="wrap detail">
+      <div>
+        <div className="photo-frame">
+          {photos[active] ? <img src={photos[active]} alt={item.title} /> : <p>{hidesPhoto(item) ? t('photoHidden') : ''}</p>}
+        </div>
+        {photos.length > 1 && (
+          <div className="thumbs">
+            {photos.map((url, index) => (
+              <button className={index === active ? 'active' : ''} type="button" key={url} onClick={() => setActive(index)}>
+                <img src={url} alt="" />
+              </button>
+            ))}
+          </div>
+        )}
       </div>
-      <div className="detail-head">
-        <h2>{item.title}</h2>
-        <StatusBadge status={item.status} />
+      <div className="stack">
+        <div className="item-title-row"><h1>{item.title}</h1><StatusBadge status={item.status} /></div>
+        <p className="muted">{item.kind === 'found' ? t('foundAt') : t('lostAt')} {localizedName(place, lang)} · {formatWhen(item.happened_on, lang)}</p>
+        <p>{localizedName(item.categories, lang)}</p>
+        {held && (
+          <article className="office-card">
+            <span className={open ? 'pill pill-open' : 'pill pill-returned'}>{open ? t('openNow') : t('closed')}</span>
+            <h2>{t('heldAt')}</h2>
+            <p>{localizedName(held, lang)}</p>
+            <p>{held.building} · {held.room}</p>
+            <p>{held.hours}</p>
+            <p>{held.phone}</p>
+            {held.note && <p className="muted">{held.note}</p>}
+          </article>
+        )}
+        {pin ? <MiniMap markers={[pin]} height={220} /> : <p className="muted">{t('mapMissing')}</p>}
+        {canClaim && (
+          <Link className="btn" to={auth.session ? `/items/${item.id}/claim` : '/login'} state={{ next: `/items/${item.id}/claim` }}>{t('claim')}</Link>
+        )}
+        <button className="ghost" type="button" onClick={share}>{copied ? t('copied') : t('share')}</button>
+        <h2>{t('matches')}</h2>
+        {matches.length === 0 && <p className="empty">{t('noMatches')}</p>}
+        {matches.map((row) => <p key={row.id}><Link to={`/items/${row.id}`}>{row.title}</Link></p>)}
+        <h2>{t('similar')}</h2>
+        <div className="card-grid">
+          {similar.map((row) => <ItemCard key={row.id} item={row} photoUrl={similarPhotos[row.photo_path]} />)}
+        </div>
       </div>
-      <p className="muted">{placeLine}</p>
-      {held && (
-        <>
-          <p className="muted">Held at: {held.name}</p>
-          <p className="muted">{held.building}, {held.room} · {held.hours} · {held.phone}</p>
-          {held.note && <p className="muted">{held.note}</p>}
-        </>
-      )}
-      {item.categories?.name && <p className="muted">{item.categories.name}</p>}
-      {canClaim && (
-        <Link className="btn" to={auth.session ? `/items/${item.id}/claim` : '/login'} state={{ next: `/items/${item.id}/claim` }}>
-          Claim this item
-        </Link>
-      )}
-    </PageCard>
+    </div>
   )
 }
