@@ -61,27 +61,43 @@ export default function Profile() {
   }
 
   return (
-    <section className="panel narrow">
-      <h1>{t('profile')}</h1>
-      {auth.profile?.staff_application_status === 'pending' && <p>{t('deskPending')}</p>}
-      <form className="stack" onSubmit={save}>
-        <input value={name} onChange={(event) => setName(event.target.value)} placeholder={t('name')} />
-        <label>{t('accountKind')}
-          <select value={kind} onChange={(event) => setKind(event.target.value)}>
-            <option value="student">{t('student')}</option>
-            <option value="staff">{t('staff')}</option>
-          </select>
-        </label>
-        <button className="btn" type="submit">{t('saveProfile')}</button>
-      </form>
-      <form className="stack" onSubmit={changePassword}>
-        <input type="password" minLength={6} placeholder={t('newPassword')} value={password} onChange={(event) => setPassword(event.target.value)} required />
-        <button className="ghost" type="submit">{t('changePassword')}</button>
-      </form>
-      <p className="muted">{t('deleteWarn')}</p>
-      <button className="pill pill-reject" type="button" onClick={removeAccount}>{t('deleteAccount')}</button>
-      {message && <p>{message}</p>}
-      {error && <p className="error">{error}</p>}
-    </section>
+    <div className="wrap section">
+      <section className="panel narrow">
+        <h1>{t('profile')}</h1>
+        {auth.profile?.staff_application_status === 'pending' && <p>{t('deskPending')}</p>}
+        <div className="form-sections">
+          <form className="form-block" onSubmit={save}>
+            <h2>{t('yourDetails')}</h2>
+            <label className="field">
+              <span>{t('name')}</span>
+              <input value={name} onChange={(event) => setName(event.target.value)} />
+            </label>
+            <label className="field">
+              <span>{t('accountKind')}</span>
+              <select value={kind} onChange={(event) => setKind(event.target.value)}>
+                <option value="student">{t('student')}</option>
+                <option value="staff">{t('staff')}</option>
+              </select>
+            </label>
+            <button className="btn" type="submit">{t('saveProfile')}</button>
+          </form>
+          <form className="form-block" onSubmit={changePassword}>
+            <h2>{t('changePassword')}</h2>
+            <label className="field">
+              <span>{t('newPassword')}</span>
+              <input type="password" minLength={6} value={password} onChange={(event) => setPassword(event.target.value)} required />
+            </label>
+            <button className="ghost" type="submit">{t('changePassword')}</button>
+          </form>
+          <section className="form-block">
+            <h2>{t('deleteHeading')}</h2>
+            <p className="muted">{t('deleteWarn')}</p>
+            <button className="pill pill-reject" type="button" onClick={removeAccount}>{t('deleteAccount')}</button>
+          </section>
+        </div>
+        {message && <p>{message}</p>}
+        {error && <p className="error">{error}</p>}
+      </section>
+    </div>
   )
 }

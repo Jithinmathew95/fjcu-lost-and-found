@@ -18,13 +18,13 @@ export default function Offices() {
     <div className="wrap section">
       <p className="kicker">{t('officesLabel')}</p>
       <h1>{t('officesTitle')}</h1>
-      <div className="stack">
+      <div className="office-list">
         {offices.map((office) => (
           <article className="office-card" key={office.id}>
             <span className={isOpenNow(office.hours_weekly) ? 'pill pill-open' : 'pill pill-returned'}>
               {isOpenNow(office.hours_weekly) ? t('openNow') : t('closed')}
             </span>
-            <h2>{localizedName(office, lang)}</h2>
+            <h3>{localizedName(office, lang)}</h3>
             <p>{office.building} · {office.room}</p>
             <p>{office.hours}</p>
             <p>{office.phone}</p>

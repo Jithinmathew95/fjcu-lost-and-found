@@ -18,12 +18,14 @@ export default function About() {
     <div className="wrap section">
       <p className="kicker">{t('aboutLabel')}</p>
       <h1>{t('about')}</h1>
-      <h2>{t('problemTitle')}</h2>
-      <p>{copy.problem}</p>
-      <h2>{t('usersTitle')}</h2>
-      <p>{copy.users}</p>
-      <h2>{t('differTitle')}</h2>
-      <p>{copy.differ}</p>
+      <div className="prose">
+        <h2>{t('problemTitle')}</h2>
+        <p>{copy.problem}</p>
+        <h2>{t('usersTitle')}</h2>
+        <p>{copy.users}</p>
+        <h2>{t('differTitle')}</h2>
+        <p>{copy.differ}</p>
+      </div>
     </div>
   )
 }

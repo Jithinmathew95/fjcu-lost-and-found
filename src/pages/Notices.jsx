@@ -21,7 +21,7 @@ export default function Notices() {
       <div className="stack">
         {rows.map((notice) => (
           <Link className="notice-card" key={notice.id} to={`/notices/${notice.id}`}>
-            <h2>{lang === 'zh' ? notice.title_zh : notice.title_en}</h2>
+            <h3>{lang === 'zh' ? notice.title_zh : notice.title_en}</h3>
             <p className="muted">{formatWhen(notice.created_at.slice(0, 10), lang)}</p>
             <p>{(lang === 'zh' ? notice.body_zh : notice.body_en).slice(0, 160)}</p>
           </Link>

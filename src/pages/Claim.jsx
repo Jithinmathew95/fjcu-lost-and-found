@@ -70,23 +70,26 @@ export default function Claim() {
   }
 
   return (
+    <div className="wrap section">
     <section className="panel narrow">
       <h1>{t('claim')}</h1>
       <p><Link to={`/items/${item.id}`}>{item.title}</Link> · {localizedName(item.places, lang)} <StatusBadge status={item.status} /></p>
       {photoUrl && <img src={photoUrl} alt="" />}
       {closed ? <p className="empty">{t('cannotClaim')}</p> : (
         <form className="stack" onSubmit={onSubmit}>
-          <label>{t('proofLabel')}
+          <label className="field">
+            <span>{t('proofLabel')}</span>
             <input placeholder={t('proofHint')} value={proof} onChange={(event) => setProof(event.target.value)} />
           </label>
           <label className="check">
             <input type="checkbox" checked={showId} onChange={(event) => setShowId(event.target.checked)} />
-            <span>{t('idCheck')}</span>
+            <span className="check-copy">{t('idCheck')}</span>
           </label>
           {error && <p className="error">{error}</p>}
           <button className="btn" type="submit" disabled={saving}>{t('submitClaim')}</button>
         </form>
       )}
     </section>
+    </div>
   )
 }

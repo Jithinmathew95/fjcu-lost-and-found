@@ -29,15 +29,23 @@ export default function Login() {
   }
 
   return (
-    <section className="panel narrow">
-      <h1>{t('login')}</h1>
-      <form className="stack" onSubmit={onSubmit}>
-        <input type="email" placeholder={t('email')} value={email} onChange={(event) => setEmail(event.target.value)} required />
-        <input type="password" placeholder={t('password')} value={password} onChange={(event) => setPassword(event.target.value)} required />
-        {error && <p className="error">{error}</p>}
-        <button className="btn" type="submit" disabled={saving}>{t('login')}</button>
-      </form>
-      <p className="muted">{t('newHere')} <Link to="/signup">{t('signup')}</Link></p>
-    </section>
+    <div className="wrap section">
+      <section className="panel narrow">
+        <h1>{t('login')}</h1>
+        <form className="stack" onSubmit={onSubmit}>
+          <label className="field">
+            <span>{t('email')}</span>
+            <input type="email" value={email} onChange={(event) => setEmail(event.target.value)} required />
+          </label>
+          <label className="field">
+            <span>{t('password')}</span>
+            <input type="password" value={password} onChange={(event) => setPassword(event.target.value)} required />
+          </label>
+          {error && <p className="error">{error}</p>}
+          <button className="btn" type="submit" disabled={saving}>{t('login')}</button>
+        </form>
+        <p className="muted">{t('newHere')} <Link to="/signup">{t('signup')}</Link></p>
+      </section>
+    </div>
   )
 }

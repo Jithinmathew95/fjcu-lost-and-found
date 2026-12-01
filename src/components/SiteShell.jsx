@@ -73,6 +73,7 @@ export default function SiteShell() {
           </div>
         </div>
         <nav className={open ? 'menu-bar open' : 'menu-bar'}>
+          <div className="wrap menu-inner">
           <MenuLink to="/" onClick={close}>{t('home')}</MenuLink>
           <div className="menu-drop">
             <span>{t('board')}</span>
@@ -115,6 +116,7 @@ export default function SiteShell() {
             )}
             <Link className="gold-btn" to="/report?kind=found" onClick={close}>{t('report')}</Link>
           </div>
+          </div>
         </nav>
       </header>
       <main>
@@ -138,16 +140,17 @@ function Footer() {
 
   return (
     <footer className="site-footer">
-      <div className="wrap footer-grid">
+      <div className="wrap">
+      <div className="footer-grid">
         {offices.map((office) => (
           <section key={office.id}>
-            <h2>{lang === 'zh' ? office.name_zh : office.name}</h2>
+            <h3>{lang === 'zh' ? office.name_zh : office.name}</h3>
             <p>{office.hours}</p>
             <p>{office.phone}</p>
           </section>
         ))}
         <section>
-          <h2>{t('footerQuick')}</h2>
+          <h3>{t('footerQuick')}</h3>
           <p><Link to="/found">{t('foundItems')}</Link></p>
           <p><Link to="/lost">{t('lostReports')}</Link></p>
           <p><Link to="/how-it-works">{t('how')}</Link></p>
@@ -156,6 +159,7 @@ function Footer() {
         </section>
       </div>
       <p className="credit">{t('photoCredit')}</p>
+    </div>
     </footer>
   )
 }

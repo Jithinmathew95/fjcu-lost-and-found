@@ -19,6 +19,7 @@ export default function HowItWorks() {
           <article key={key}><p className="step-no">0{index + 1}</p><h2>{t(key)}</h2><p>{t(`${key}Text`)}</p></article>
         ))}
       </div>
+      <div className="prose">
       <h2>{t('rulesTitle')}</h2>
       <p>{lang === 'zh'
         ? '只有待領的拾獲可以認領。認領需要一段證明，並勾選領取時會出示學生證。核准後物品改為認領中，同一物品的其他待審認領會被拒絕。拒絕後物品仍是待領。標為已歸還後，核准的認領成為已領取。'
@@ -27,8 +28,12 @@ export default function HowItWorks() {
       <p>{lang === 'zh'
         ? '帶學生證到物品頁寫明的辦公室，並在你預約的開放時間內前往。'
         : 'Bring your student ID to the office named on the item, during the pick-up time you booked.'}</p>
+      </div>
       <h2>{t('faqTitle')}</h2>
-      <input aria-label={t('faqSearch')} placeholder={t('faqSearch')} value={query} onChange={(event) => setQuery(event.target.value)} />
+      <label className="field">
+        <span>{t('faqSearch')}</span>
+        <input value={query} onChange={(event) => setQuery(event.target.value)} />
+      </label>
       <div className="faq">
         {rows.map(([question, answer]) => (
           <details key={question}><summary>{question}</summary><p>{answer}</p></details>

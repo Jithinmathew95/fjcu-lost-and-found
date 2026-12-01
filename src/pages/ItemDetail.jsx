@@ -20,6 +20,7 @@ export default function ItemDetail() {
   const [similar, setSimilar] = useState([])
   const [similarPhotos, setSimilarPhotos] = useState({})
   const [matches, setMatches] = useState([])
+  const [matchPhotos, setMatchPhotos] = useState({})
   const [copied, setCopied] = useState(false)
   const [loading, setLoading] = useState(true)
   const [tick, setTick] = useState(0)
@@ -54,8 +55,14 @@ export default function ItemDetail() {
       const matchIds = (ids || []).map((row) => (typeof row === 'object' ? row.matching_item_ids : row)).filter(Boolean)
       if (matchIds.length) {
         const { data: matched } = await supabase.from('items').select(ITEM_FIELDS).in('id', matchIds)
-        if (alive) setMatches(matched || [])
-      } else if (alive) setMatches([])
+        const matchRows = matched || []
+        if (!alive) return
+        setMatches(matchRows)
+        setMatchPhotos(await signedPhotoMap(matchRows.filter((row) => !hidesPhoto(row)).map((row) => row.photo_path)))
+      } else if (alive) {
+        setMatches([])
+        setMatchPhotos({})
+      }
     }
     load()
     return () => { alive = false }
@@ -80,49 +87,60 @@ export default function ItemDetail() {
   }
 
   return (
-    <div className="wrap detail">
-      <div>
-        <div className="photo-frame">
-          {photos[active] ? <img src={photos[active]} alt={item.title} /> : <p>{hidesPhoto(item) ? t('photoHidden') : ''}</p>}
-        </div>
-        {photos.length > 1 && (
-          <div className="thumbs">
-            {photos.map((url, index) => (
-              <button className={index === active ? 'active' : ''} type="button" key={url} onClick={() => setActive(index)}>
-                <img src={url} alt="" />
-              </button>
-            ))}
+    <div className="wrap detail-page">
+      <div className="detail-top">
+        <div>
+          <div className="photo-frame">
+            {photos[active] ? <img src={photos[active]} alt={item.title} /> : <p>{hidesPhoto(item) ? t('photoHidden') : ''}</p>}
           </div>
-        )}
-      </div>
-      <div className="stack">
-        <div className="item-title-row"><h1>{item.title}</h1><StatusBadge status={item.status} /></div>
-        <p className="muted">{item.kind === 'found' ? t('foundAt') : t('lostAt')} {localizedName(place, lang)} · {formatWhen(item.happened_on, lang)}</p>
-        <p>{localizedName(item.categories, lang)}</p>
-        {held && (
-          <article className="office-card">
-            <span className={open ? 'pill pill-open' : 'pill pill-returned'}>{open ? t('openNow') : t('closed')}</span>
-            <h2>{t('heldAt')}</h2>
-            <p>{localizedName(held, lang)}</p>
-            <p>{held.building} · {held.room}</p>
-            <p>{held.hours}</p>
-            <p>{held.phone}</p>
-            {held.note && <p className="muted">{held.note}</p>}
-          </article>
-        )}
-        {pin ? <MiniMap markers={[pin]} height={220} /> : <p className="muted">{t('mapMissing')}</p>}
-        {canClaim && (
-          <Link className="btn" to={auth.session ? `/items/${item.id}/claim` : '/login'} state={{ next: `/items/${item.id}/claim` }}>{t('claim')}</Link>
-        )}
-        <button className="ghost" type="button" onClick={share}>{copied ? t('copied') : t('share')}</button>
-        <h2>{t('matches')}</h2>
-        {matches.length === 0 && <p className="empty">{t('noMatches')}</p>}
-        {matches.map((row) => <p key={row.id}><Link to={`/items/${row.id}`}>{row.title}</Link></p>)}
-        <h2>{t('similar')}</h2>
-        <div className="card-grid">
-          {similar.map((row) => <ItemCard key={row.id} item={row} photoUrl={similarPhotos[row.photo_path]} />)}
+          {photos.length > 1 && (
+            <div className="thumbs">
+              {photos.map((url, index) => (
+                <button className={index === active ? 'active' : ''} type="button" key={url} onClick={() => setActive(index)}>
+                  <img src={url} alt="" />
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+        <div className="detail-side">
+          <div className="item-title-row"><h1>{item.title}</h1><StatusBadge status={item.status} /></div>
+          <p className="muted">{item.kind === 'found' ? t('foundAt') : t('lostAt')} {localizedName(place, lang)} · {formatWhen(item.happened_on, lang)}</p>
+          <p>{localizedName(item.categories, lang)}</p>
+          {held && (
+            <article className="office-card">
+              <span className={open ? 'pill pill-open' : 'pill pill-returned'}>{open ? t('openNow') : t('closed')}</span>
+              <h3>{t('heldAt')}</h3>
+              <p>{localizedName(held, lang)}</p>
+              <p>{held.building} · {held.room}</p>
+              <p>{held.hours}</p>
+              <p>{held.phone}</p>
+              {held.note && <p className="muted">{held.note}</p>}
+            </article>
+          )}
+          {pin ? <MiniMap markers={[pin]} height={180} /> : <p className="muted">{t('mapMissing')}</p>}
+          {canClaim && (
+            <Link className="btn" to={auth.session ? `/items/${item.id}/claim` : '/login'} state={{ next: `/items/${item.id}/claim` }}>{t('claim')}</Link>
+          )}
+          <button className="ghost" type="button" onClick={share}>{copied ? t('copied') : t('share')}</button>
         </div>
       </div>
+      {matches.length === 0 ? <p className="empty">{t('noMatches')}</p> : (
+        <section>
+          <h2>{t('matches')}</h2>
+          <div className="card-grid">
+            {matches.map((row) => <ItemCard key={row.id} item={row} photoUrl={matchPhotos[row.photo_path]} />)}
+          </div>
+        </section>
+      )}
+      {similar.length === 0 ? <p className="empty">{t('noSimilar')}</p> : (
+        <section>
+          <h2>{t('similar')}</h2>
+          <div className="card-grid">
+            {similar.map((row) => <ItemCard key={row.id} item={row} photoUrl={similarPhotos[row.photo_path]} />)}
+          </div>
+        </section>
+      )}
     </div>
   )
 }

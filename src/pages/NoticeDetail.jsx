@@ -36,7 +36,7 @@ export default function NoticeDetail() {
       <h1>{lang === 'zh' ? notice.title_zh : notice.title_en}</h1>
       <p className="muted">{formatWhen(notice.created_at.slice(0, 10), lang)}</p>
       {photo && <img src={photo} alt="" />}
-      <p>{lang === 'zh' ? notice.body_zh : notice.body_en}</p>
+      <div className="prose"><p>{lang === 'zh' ? notice.body_zh : notice.body_en}</p></div>
     </article>
   )
 }

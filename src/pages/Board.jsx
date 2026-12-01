@@ -71,27 +71,54 @@ export default function Board({ kind }) {
 
   const pages = Math.max(1, Math.ceil(count / PAGE_SIZE))
 
+  function clearFilters() {
+    const next = new URLSearchParams(params)
+    for (const key of ['q', 'category', 'place', 'from', 'to', 'status', 'page']) next.delete(key)
+    setParams(next)
+  }
+
   return (
     <div className="wrap layout">
       <aside className="filters">
         <h2>{t('filters')}</h2>
-        <input aria-label={t('search')} placeholder={t('search')} value={params.get('q') || ''} onChange={(event) => setParam('q', event.target.value)} />
-        <select aria-label={t('category')} value={params.get('category') || ''} onChange={(event) => setParam('category', event.target.value)}>
-          <option value="">{t('category')}</option>
-          {categories.map((row) => <option key={row.id} value={row.id}>{localizedName(row, lang)}</option>)}
-        </select>
-        <select aria-label={t('place')} value={params.get('place') || ''} onChange={(event) => setParam('place', event.target.value)}>
-          <option value="">{t('place')}</option>
-          {places.map((row) => <option key={row.id} value={row.id}>{localizedName(row, lang)}</option>)}
-        </select>
-        <label>{t('dateFrom')}<input type="date" value={params.get('from') || ''} onChange={(event) => setParam('from', event.target.value)} /></label>
-        <label>{t('dateTo')}<input type="date" value={params.get('to') || ''} onChange={(event) => setParam('to', event.target.value)} /></label>
-        <select aria-label={t('status')} value={params.get('status') || ''} onChange={(event) => setParam('status', event.target.value)}>
-          <option value="">{t('status')}</option>
-          <option value="open">{t('statusOpen')}</option>
-          <option value="claimed">{t('statusClaimed')}</option>
-          <option value="returned">{t('statusReturned')}</option>
-        </select>
+        <label className="field">
+          <span>{t('searchLabel')}</span>
+          <input placeholder={t('search')} value={params.get('q') || ''} onChange={(event) => setParam('q', event.target.value)} />
+        </label>
+        <label className="field">
+          <span>{t('category')}</span>
+          <select value={params.get('category') || ''} onChange={(event) => setParam('category', event.target.value)}>
+            <option value="">{t('any')}</option>
+            {categories.map((row) => <option key={row.id} value={row.id}>{localizedName(row, lang)}</option>)}
+          </select>
+        </label>
+        <label className="field">
+          <span>{t('place')}</span>
+          <select value={params.get('place') || ''} onChange={(event) => setParam('place', event.target.value)}>
+            <option value="">{t('any')}</option>
+            {places.map((row) => <option key={row.id} value={row.id}>{localizedName(row, lang)}</option>)}
+          </select>
+        </label>
+        <div className="date-pair">
+          <label className="field">
+            <span>{t('dateFrom')}</span>
+            <input type="date" value={params.get('from') || ''} onChange={(event) => setParam('from', event.target.value)} />
+          </label>
+          <label className="field">
+            <span>{t('dateTo')}</span>
+            <input type="date" value={params.get('to') || ''} onChange={(event) => setParam('to', event.target.value)} />
+          </label>
+        </div>
+        <label className="field">
+          <span>{t('status')}</span>
+          <select value={params.get('status') || ''} onChange={(event) => setParam('status', event.target.value)}>
+            <option value="">{t('any')}</option>
+            <option value="open">{t('statusOpen')}</option>
+            <option value="claimed">{t('statusClaimed')}</option>
+            <option value="returned">{t('statusReturned')}</option>
+          </select>
+        </label>
+        <button className="text-link" type="button" onClick={clearFilters}>{t('clearFilters')}</button>
       </aside>
       <section>
         <div className="board-toolbar">

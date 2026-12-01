@@ -55,31 +55,57 @@ export default function Signup() {
   }
 
   return (
-    <section className="panel narrow">
-      <h1>{t('signup')}</h1>
-      <form className="stack" onSubmit={onSubmit}>
-        <input placeholder={t('name')} value={name} onChange={(event) => setName(event.target.value)} required />
-        <input type="email" placeholder={t('email')} value={email} onChange={(event) => setEmail(event.target.value)} required />
-        <input type="password" placeholder={t('password')} value={password} onChange={(event) => setPassword(event.target.value)} minLength={6} required />
-        <label>{t('accountKind')}</label>
-        <select aria-label={t('accountKind')} value={accountKind} onChange={(event) => setAccountKind(event.target.value)}>
-          <option value="student">{t('student')}</option>
-          <option value="staff">{t('staff')}</option>
-        </select>
-        <label className="check">
-          <input type="checkbox" checked={desk} onChange={(event) => setDesk(event.target.checked)} />
-          <span>{t('deskCheck')}</span>
-        </label>
-        {desk && (
-          <select aria-label={t('dropOff')} value={officeId} onChange={(event) => setOfficeId(event.target.value)}>
-            <option value="">{t('dropOff')}</option>
-            {offices.map((office) => <option key={office.id} value={office.id}>{localizedName(office, lang)}</option>)}
-          </select>
-        )}
-        {error && <p className="error">{error}</p>}
-        <button className="btn" type="submit" disabled={saving}>{saving ? t('creating') : t('signup')}</button>
-      </form>
-      <p className="muted">{t('haveAccount')} <Link to="/login">{t('login')}</Link></p>
-    </section>
+    <div className="wrap section">
+      <section className="panel narrow">
+        <h1>{t('signup')}</h1>
+        <form className="stack" onSubmit={onSubmit}>
+          <label className="field">
+            <span>{t('name')}</span>
+            <input value={name} onChange={(event) => setName(event.target.value)} required />
+          </label>
+          <label className="field">
+            <span>{t('email')}</span>
+            <input type="email" value={email} onChange={(event) => setEmail(event.target.value)} required />
+          </label>
+          <label className="field">
+            <span>{t('password')}</span>
+            <input type="password" value={password} onChange={(event) => setPassword(event.target.value)} minLength={6} required />
+          </label>
+          <label className="field">
+            <span>{t('accountKind')}</span>
+            <select value={accountKind} onChange={(event) => setAccountKind(event.target.value)}>
+              <option value="student">{t('student')}</option>
+              <option value="staff">{t('staff')}</option>
+            </select>
+          </label>
+          <label className="check">
+            <input
+              type="checkbox"
+              checked={desk}
+              onChange={(event) => {
+                setDesk(event.target.checked)
+                if (!event.target.checked) setOfficeId('')
+              }}
+            />
+            <span className="check-copy">
+              {t('deskCheck')}
+              <small>{t('deskHint')}</small>
+            </span>
+          </label>
+          {desk && (
+            <label className="field">
+              <span>{t('dropOff')}</span>
+              <select value={officeId} onChange={(event) => setOfficeId(event.target.value)}>
+                <option value="">{t('any')}</option>
+                {offices.map((office) => <option key={office.id} value={office.id}>{localizedName(office, lang)}</option>)}
+              </select>
+            </label>
+          )}
+          {error && <p className="error">{error}</p>}
+          <button className="btn" type="submit" disabled={saving}>{saving ? t('creating') : t('signup')}</button>
+        </form>
+        <p className="muted">{t('haveAccount')} <Link to="/login">{t('login')}</Link></p>
+      </section>
+    </div>
   )
 }
