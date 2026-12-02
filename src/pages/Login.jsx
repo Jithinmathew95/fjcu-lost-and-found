@@ -44,7 +44,7 @@ export default function Login() {
           {error && <p className="error">{error}</p>}
           <button className="btn" type="submit" disabled={saving}>{t('login')}</button>
         </form>
-        <p className="muted">{t('newHere')} <Link to="/signup">{t('signup')}</Link></p>
+        <p className="muted auth-alt">{t('newHere')} <Link to="/signup">{t('signup')}</Link></p>
       </section>
     </div>
   )

@@ -104,7 +104,7 @@ export default function Signup() {
           {error && <p className="error">{error}</p>}
           <button className="btn" type="submit" disabled={saving}>{saving ? t('creating') : t('signup')}</button>
         </form>
-        <p className="muted">{t('haveAccount')} <Link to="/login">{t('login')}</Link></p>
+        <p className="muted auth-alt">{t('haveAccount')} <Link to="/login">{t('login')}</Link></p>
       </section>
     </div>
   )

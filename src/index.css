@@ -434,6 +434,7 @@ input[type="date"] { padding-right: 8px; }
 .suggestion { background: var(--cream); border-radius: 12px; padding: 12px 14px; margin: 0; }
 .suggestion strong { font-weight: 700; }
 .narrow { width: 100%; max-width: 480px; margin-left: auto; margin-right: auto; }
+.auth-alt { margin: 16px 0 0; text-align: center; }
 .error { color: #9f1239; }
 .empty { color: var(--muted); margin: 0; }
 .stepper { display: flex; gap: 8px; flex-wrap: wrap; margin: 8px 0; }
