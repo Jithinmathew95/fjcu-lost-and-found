@@ -1,5 +1,5 @@
-import { useEffect, useLayoutEffect, useState } from 'react'
-import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { Link, NavLink, Outlet, useLocation, useNavigationType } from 'react-router-dom'
 import { useAuth } from '../auth'
 import { useI18n } from '../i18n'
 import { supabase } from '../lib/supabase'
@@ -21,6 +21,102 @@ const PAGE_TITLES = {
   '/profile': 'profile',
   '/notifications': 'notifications',
   '/admin': 'backOffice',
+}
+
+function ScrollMemory() {
+  const location = useLocation()
+  const navigationType = useNavigationType()
+  const positions = useRef(new Map())
+  const previousPath = useRef(null)
+
+  useLayoutEffect(() => {
+    const previous = history.scrollRestoration
+    history.scrollRestoration = 'manual'
+    return () => {
+      history.scrollRestoration = previous
+    }
+  }, [])
+
+  useLayoutEffect(() => {
+    const key = location.key
+    const pathChanged = previousPath.current !== location.pathname
+    previousPath.current = location.pathname
+    let timer = 0
+
+    let follow = false
+    function remember() {
+      if (follow) return
+      positions.current.set(key, window.scrollY)
+    }
+
+    const hasHash = location.hash.length > 1
+    const saved = positions.current.has(key)
+
+    function scrollToHash() {
+      let id = location.hash.slice(1)
+      try {
+        id = decodeURIComponent(id)
+      } catch {
+        /* keep the raw hash */
+      }
+      const scrollToSection = () => {
+        const target = document.getElementById(id)
+        if (!target) return false
+        target.scrollIntoView()
+        remember()
+        return true
+      }
+      if (!scrollToSection()) {
+        window.scrollTo(0, 0)
+        let tries = 0
+        const retry = () => {
+          tries += 1
+          if (scrollToSection() || tries >= 20) return
+          timer = window.setTimeout(retry, 50)
+        }
+        timer = window.setTimeout(retry, 50)
+      }
+    }
+
+    const stopFollow = () => { follow = false }
+    if (navigationType === 'POP' && saved) {
+      const y = positions.current.get(key) ?? 0
+      follow = true
+      const settle = () => {
+        if (!follow) return
+        if (Math.abs(window.scrollY - y) > 1) window.scrollTo(0, y)
+      }
+      window.scrollTo(0, y)
+      window.addEventListener('wheel', stopFollow, { passive: true })
+      window.addEventListener('touchstart', stopFollow, { passive: true })
+      window.addEventListener('keydown', stopFollow)
+      let tries = 0
+      const retry = () => {
+        tries += 1
+        settle()
+        if (tries >= 12) follow = false
+        else if (follow) timer = window.setTimeout(retry, 60)
+      }
+      timer = window.setTimeout(retry, 60)
+    } else if (hasHash) {
+      scrollToHash()
+    } else if (navigationType === 'POP' || pathChanged) {
+      window.scrollTo(0, 0)
+    }
+
+    window.addEventListener('scroll', remember, { passive: true })
+    return () => {
+      remember()
+      follow = false
+      window.removeEventListener('scroll', remember)
+      window.removeEventListener('wheel', stopFollow)
+      window.removeEventListener('touchstart', stopFollow)
+      window.removeEventListener('keydown', stopFollow)
+      if (timer) window.clearTimeout(timer)
+    }
+  }, [location.pathname, location.search, location.hash, location.key, navigationType])
+
+  return null
 }
 
 function MenuLink({ to, children, onClick }) {
@@ -81,6 +177,7 @@ export default function SiteShell() {
 
   return (
     <div className="site">
+      <ScrollMemory />
       <div className="demo-banner">
         <p>
           {t('banner')}

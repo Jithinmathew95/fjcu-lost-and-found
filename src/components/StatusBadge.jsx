@@ -5,6 +5,9 @@ const LABELS = {
   claimed: 'statusClaimed',
   returned: 'statusReturned',
   pending: 'statusPending',
+  approved: 'approved',
+  rejected: 'notApproved',
+  collected: 'collected',
 }
 
 export default function StatusBadge({ status }) {

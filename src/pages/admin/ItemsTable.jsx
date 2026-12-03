@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { Link } from 'react-router-dom'
 import StatusBadge from '../../components/StatusBadge'
 import { useAuth } from '../../auth'
@@ -19,6 +20,8 @@ export default function ItemsTable() {
   const [editing, setEditing] = useState(null)
   const [days, setDays] = useState(30)
   const [error, setError] = useState('')
+  const [notice, setNotice] = useState('')
+  const noticeRef = useRef(null)
 
   async function load() {
     let query = supabase.from('items').select(ITEM_FIELDS).order('created_at', { ascending: false })
@@ -42,20 +45,37 @@ export default function ItemsTable() {
     return true
   })
 
+  useEffect(() => {
+    if (!notice && !error) return
+    noticeRef.current?.scrollIntoView({ block: 'nearest' })
+  }, [notice, error])
+
   async function run(action) {
     setError('')
+    setNotice('')
     try {
       await action()
+      setNotice(t('savedNotice'))
       await load()
     } catch (err) {
-      setError(err.message)
+      setError(err.message || t('saveFailed'))
     }
+  }
+
+  const closeEditor = useCallback(() => setEditing(null), [])
+
+  function wrote(result) {
+    if (result.error) throw result.error
+    if (!result.data?.length) throw new Error(t('saveFailed'))
   }
 
   return (
     <div>
       <h1>{t('items')}</h1>
-      {error && <p className="error">{error}</p>}
+      <div ref={noticeRef}>
+        {notice && <p className="saved-note" role="status">{notice}</p>}
+        {error && <p className="error" role="alert">{error}</p>}
+      </div>
       <div className="row-actions">
         <input placeholder={t('search')} value={q} onChange={(event) => setQ(event.target.value)} />
         <select aria-label={t('status')} value={status} onChange={(event) => setStatus(event.target.value)}>
@@ -90,14 +110,12 @@ export default function ItemsTable() {
                   {item.status !== 'returned' && <button className="pill pill-approve" type="button" onClick={() => run(() => supabase.rpc('mark_returned', { p_item_id: item.id }).then(({ error: rpcError }) => { if (rpcError) throw rpcError }))}>{t('markReturned')}</button>}
                   <button className="ghost" type="button" onClick={() => setEditing(item)}>{t('edit')}</button>
                   {!item.archived_at && <button className="ghost" type="button" onClick={() => run(async () => {
-                    const { error: updateError } = await supabase.from('items').update({ archived_at: new Date().toISOString() }).eq('id', item.id)
-                    if (updateError) throw updateError
+                    wrote(await supabase.from('items').update({ archived_at: new Date().toISOString() }).eq('id', item.id).select('id'))
                   })}>{t('archive')}</button>}
                   <button className="pill pill-reject" type="button" onClick={() => {
                     if (!window.confirm(item.title)) return
                     run(async () => {
-                      const { error: deleteError } = await supabase.from('items').delete().eq('id', item.id)
-                      if (deleteError) throw deleteError
+                      wrote(await supabase.from('items').delete().eq('id', item.id).select('id'))
                       await removeItemPhoto(item.photo_path)
                     })
                   }}>{t('delete')}</button>
@@ -108,7 +126,20 @@ export default function ItemsTable() {
         </table>
       </div>
       {editing && (
-        <EditRow item={editing} categories={categories} places={places} offices={offices} lang={lang} onClose={() => setEditing(null)} onSaved={() => { setEditing(null); load() }} />
+        <EditRow
+          item={editing}
+          categories={categories}
+          places={places}
+          offices={offices}
+          lang={lang}
+          onClose={closeEditor}
+          onSaved={() => {
+            setEditing(null)
+            setError('')
+            setNotice(t('savedNotice'))
+            load()
+          }}
+        />
       )}
     </div>
   )
@@ -123,28 +154,55 @@ function EditRow({ item, categories, places, offices, lang, onClose, onSaved }) 
   const [happenedOn, setHappenedOn] = useState(item.happened_on || todayInputValue())
   const [error, setError] = useState('')
 
+  useEffect(() => {
+    const field = document.getElementById('edit-title')
+    field?.focus()
+    field?.select()
+    function onKey(event) {
+      if (event.key === 'Escape') onClose()
+    }
+    document.addEventListener('keydown', onKey)
+    const previousOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    return () => {
+      document.removeEventListener('keydown', onKey)
+      document.body.style.overflow = previousOverflow
+    }
+  }, [onClose])
+
   async function save(event) {
     event.preventDefault()
-    const { error: updateError } = await supabase.from('items').update({
+    setError('')
+    const { data, error: updateError } = await supabase.from('items').update({
       title: title.trim(),
       category_id: Number(categoryId),
       place_id: Number(placeId),
       drop_off_id: item.kind === 'found' ? Number(officeId) : null,
       happened_on: happenedOn,
-    }).eq('id', item.id)
-    if (updateError) setError(updateError.message)
-    else onSaved()
+    }).eq('id', item.id).select('id')
+    if (updateError) {
+      setError(updateError.message)
+      return
+    }
+    if (!data?.length) {
+      setError(t('saveFailed'))
+      return
+    }
+    onSaved()
   }
 
-  return (
-    <form className="stack panel" onSubmit={save}>
-      <input value={title} onChange={(event) => setTitle(event.target.value)} />
-      <select value={categoryId} onChange={(event) => setCategoryId(event.target.value)}>{categories.map((row) => <option key={row.id} value={row.id}>{localizedName(row, lang)}</option>)}</select>
-      <select value={placeId} onChange={(event) => setPlaceId(event.target.value)}>{places.map((row) => <option key={row.id} value={row.id}>{localizedName(row, lang)}</option>)}</select>
-      {item.kind === 'found' && <select value={officeId} onChange={(event) => setOfficeId(event.target.value)}>{offices.map((row) => <option key={row.id} value={row.id}>{localizedName(row, lang)}</option>)}</select>}
-      <input type="date" value={happenedOn} onChange={(event) => setHappenedOn(event.target.value)} />
-      {error && <p className="error">{error}</p>}
-      <div className="row-actions"><button className="btn" type="submit">{t('save')}</button><button className="ghost" type="button" onClick={onClose}>{t('cancel')}</button></div>
-    </form>
+  return createPortal(
+    <div className="editor-backdrop" onClick={onClose}>
+      <form className="stack panel editor-dialog" onSubmit={save} onClick={(event) => event.stopPropagation()} role="dialog" aria-modal="true" aria-labelledby="edit-title">
+        <input id="edit-title" aria-label={t('itemName')} value={title} onChange={(event) => setTitle(event.target.value)} required />
+        <select aria-label={t('category')} value={categoryId} onChange={(event) => setCategoryId(event.target.value)}>{categories.map((row) => <option key={row.id} value={row.id}>{localizedName(row, lang)}</option>)}</select>
+        <select aria-label={t('place')} value={placeId} onChange={(event) => setPlaceId(event.target.value)}>{places.map((row) => <option key={row.id} value={row.id}>{localizedName(row, lang)}</option>)}</select>
+        {item.kind === 'found' && <select aria-label={t('heldAt')} value={officeId} onChange={(event) => setOfficeId(event.target.value)}>{offices.map((row) => <option key={row.id} value={row.id}>{localizedName(row, lang)}</option>)}</select>}
+        <input aria-label={item.kind === 'found' ? t('dateFound') : t('dateLost')} type="date" value={happenedOn} onChange={(event) => setHappenedOn(event.target.value)} required />
+        {error && <p className="error" role="alert">{error}</p>}
+        <div className="row-actions"><button className="btn" type="submit">{t('save')}</button><button className="ghost" type="button" onClick={onClose}>{t('cancel')}</button></div>
+      </form>
+    </div>,
+    document.body,
   )
 }

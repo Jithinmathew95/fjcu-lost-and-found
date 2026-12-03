@@ -63,7 +63,7 @@ export default function HowItWorks() {
             ? '帶學生證到物品頁寫明的辦公室，並在你預約的開放時間內前往。'
             : 'Bring your student ID to the office named on the item, during the pick-up time you booked.'}</p>
         </section>
-        <section className="block-gap">
+        <section className="block-gap" id="questions">
           <h2>{t('faqTitle')}</h2>
           <label className="field">
             <span>{t('faqSearch')}</span>

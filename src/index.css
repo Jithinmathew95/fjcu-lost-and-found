@@ -300,6 +300,16 @@ input[type="date"] { padding-right: 8px; }
   box-shadow: var(--shadow);
   display: flex;
   flex-direction: column;
+  color: inherit;
+}
+.item-card-link {
+  display: flex;
+  flex: 1;
+  flex-direction: inherit;
+  align-items: inherit;
+  min-width: 0;
+  color: inherit;
+  text-decoration: none;
 }
 .item-card.list { flex-direction: row; align-items: center; }
 .item-card.list .item-photo { width: 120px; height: 90px; flex: none; aspect-ratio: auto; }
@@ -334,6 +344,25 @@ input[type="date"] { padding-right: 8px; }
 .category-badge svg { width: 34px; height: 34px; }
 .category-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; }
 .found-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+.found-grid > * { min-width: 0; }
+.dash-section + .dash-section { margin-top: 40px; }
+.dash-empty { color: var(--muted); margin: 0; }
+.dash-empty a { font-weight: 700; }
+.match-line { color: var(--steel); font-weight: 700; font-size: 0.875rem; }
+.match-line.none { color: var(--muted); font-weight: 400; }
+.item-extra { padding: 0 14px 14px; display: grid; gap: 8px; }
+.item-extra .stepper { margin: 0; }
+.saved-note { color: #0f766e; font-weight: 700; margin: 0 0 12px; }
+.editor-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  background: rgba(16, 24, 34, 0.45);
+  display: grid;
+  place-items: center;
+  padding: 20px;
+}
+.editor-dialog { width: min(440px, 100%); max-height: min(90vh, 720px); overflow: auto; margin: 0; }
 .notice-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
 .excerpt {
   display: -webkit-box;
@@ -389,9 +418,10 @@ input[type="date"] { padding-right: 8px; }
 .rule-list p { margin: 0; }
 
 .pill { border-radius: 999px; padding: 4px 10px; font-size: 0.8125rem; font-weight: 700; white-space: nowrap; }
-.pill-open { background: var(--teal); color: white; }
+.pill-open, .pill-approved { background: var(--teal); color: white; }
 .pill-claimed, .pill-pending { background: var(--orange); color: white; }
-.pill-returned { background: var(--grey); color: #4b5563; }
+.pill-collected { background: var(--steel); color: white; }
+.pill-returned, .pill-rejected { background: var(--grey); color: #4b5563; }
 .pill-approve { background: var(--teal); color: white; border: 0; cursor: pointer; }
 .pill-reject { background: var(--grey); color: #4b5563; border: 0; cursor: pointer; }
 

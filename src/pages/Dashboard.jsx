@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react'
 import { Link, Navigate, useLocation } from 'react-router-dom'
 import ItemCard from '../components/ItemCard'
+import PageBand from '../components/PageBand'
 import { SkeletonCards } from '../components/Skeleton'
-import StatusBadge from '../components/StatusBadge'
 import { useAuth } from '../auth'
 import { useI18n } from '../i18n'
 import { supabase } from '../lib/supabase'
@@ -29,6 +29,7 @@ export default function Dashboard() {
   const [bookings, setBookings] = useState({})
   const [slot, setSlot] = useState({})
   const [error, setError] = useState('')
+  const [ready, setReady] = useState(false)
 
   async function load(userId) {
     const [foundResult, lostResult, claimResult, bookingResult] = await Promise.all([
@@ -39,30 +40,43 @@ export default function Dashboard() {
     ])
     const foundRows = foundResult.data || []
     const lostRows = lostResult.data || []
-    setFound(foundRows)
-    setLost(lostRows)
-    setClaims(claimResult.data || [])
+    const claimRows = claimResult.data || []
     const bookingMap = {}
     for (const row of bookingResult.data || []) bookingMap[row.claim_id] = row
-    setBookings(bookingMap)
-    const paths = [...foundRows, ...lostRows].filter((item) => !hidesPhoto(item)).map((item) => item.photo_path)
-    setPhotos(await signedPhotoMap(paths))
+    const claimItems = claimRows.map((claim) => claim.items).filter(Boolean)
+    const paths = [...foundRows, ...lostRows, ...claimItems].filter((item) => !hidesPhoto(item)).map((item) => item.photo_path)
     const matchMap = {}
     await Promise.all(lostRows.map(async (item) => {
       const { data } = await supabase.rpc('matching_item_ids', { p_item_id: item.id })
       matchMap[item.id] = (data || []).map((row) => (typeof row === 'object' ? row.matching_item_ids : row)).filter(Boolean)
     }))
+    setFound(foundRows)
+    setLost(lostRows)
+    setClaims(claimRows)
+    setBookings(bookingMap)
+    setPhotos(await signedPhotoMap(paths))
     setMatches(matchMap)
+    setReady(true)
   }
 
   useEffect(() => {
     if (!supabase || !auth.session) return undefined
-    load(auth.session.user.id).catch((err) => setError(err.message))
+    load(auth.session.user.id).catch((err) => {
+      setError(err.message)
+      setReady(true)
+    })
     const channel = supabase.channel('dashboard').on('postgres_changes', { event: '*', schema: 'public', table: 'items' }, () => load(auth.session.user.id)).on('postgres_changes', { event: '*', schema: 'public', table: 'claims' }, () => load(auth.session.user.id)).subscribe()
     return () => { supabase.removeChannel(channel) }
   }, [auth.session])
 
-  if (auth.loading) return <div className="wrap section"><SkeletonCards count={3} /></div>
+  if (auth.loading) {
+    return (
+      <>
+        <PageBand title={t('dashboard')} intro={t('dashboardIntro')} />
+        <div className="wrap section"><SkeletonCards count={4} /></div>
+      </>
+    )
+  }
   if (!auth.session) return <Navigate to="/login" replace state={{ next: location.pathname }} />
 
   async function book(claim) {
@@ -82,51 +96,90 @@ export default function Dashboard() {
 
   const steps = ['submitted', 'underReview', 'approved', 'collected']
 
+  function matchNote(item) {
+    const count = (matches[item.id] || []).length
+    if (count === 0) return <span className="match-line none">{t('noMatchesYet')}</span>
+    const text = count === 1 ? t('matchCountOne') : t('matchCount').replace('{n}', String(count))
+    return <span className="match-line">{text}</span>
+  }
+
   return (
-    <div className="wrap section">
-      <h1>{t('dashboard')}</h1>
-      {error && <p className="error">{error}</p>}
-      <h2>{t('myFound')}</h2>
-      <div className="card-grid">{found.map((item) => <ItemCard key={item.id} item={item} photoUrl={photos[item.photo_path]} />)}</div>
-      {found.length === 0 && <p className="empty">{t('noItems')}</p>}
-      <h2>{t('myLost')}</h2>
-      {lost.map((item) => (
-        <article className="panel" key={item.id}>
-          <ItemCard item={item} photoUrl={photos[item.photo_path]} layout="list" />
-          <p>{t('matches')}</p>
-          {(matches[item.id] || []).length === 0 && <p className="empty">{t('noMatches')}</p>}
-          {(matches[item.id] || []).map((matchId) => <p key={matchId}><Link to={`/items/${matchId}`}>{t('foundItems')} #{matchId}</Link></p>)}
-        </article>
-      ))}
-      <h2>{t('myClaims')}</h2>
-      {claims.map((claim) => {
-        const current = stepIndex(claim.status)
-        const options = claim.status === 'approved' && claim.items?.drop_off_points ? upcomingSlots(claim.items.drop_off_points.hours_weekly) : []
-        return (
-          <article className="panel" key={claim.id}>
-            <p><Link to={`/items/${claim.items?.id}`}>{claim.items?.title}</Link> <StatusBadge status={claim.status === 'rejected' ? 'returned' : claim.items?.status} /></p>
-            {claim.status === 'rejected' ? <p>{t('notApproved')}</p> : (
-              <div className="stepper">
-                {steps.map((key, index) => <span key={key} className={index <= current ? 'done' : ''}>{t(key)}</span>)}
-              </div>
-            )}
-            {claim.review_note && <p className="muted">{claim.review_note}</p>}
-            {claim.status === 'approved' && !bookings[claim.id] && (
-              <div className="stack">
-                <label>{t('bookPickup')}
-                  <select value={slot[claim.id] || ''} onChange={(event) => setSlot({ ...slot, [claim.id]: event.target.value })}>
-                    <option value="">{t('chooseTime')}</option>
-                    {options.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
-                  </select>
-                </label>
-                {options.length === 0 && <p className="empty">{t('noSlots')}</p>}
-                <button className="btn" type="button" onClick={() => book(claim)}>{t('saveBooking')}</button>
-              </div>
-            )}
-            {bookings[claim.id] && <p>{t('bookedFor')} {new Date(bookings[claim.id].starts_at).toLocaleString()}</p>}
-          </article>
-        )
-      })}
-    </div>
+    <>
+      <PageBand title={t('dashboard')} intro={t('dashboardIntro')} />
+      <div className="wrap section">
+        {error && <p className="error" role="alert">{error}</p>}
+        {!ready ? <SkeletonCards count={4} /> : (
+          <>
+            <section className="dash-section">
+              <h2>{t('myFound')} ({found.length})</h2>
+              {found.length === 0 ? (
+                <p className="dash-empty">{t('emptyFound')} <Link to="/report?kind=found">{t('emptyFoundLink')}</Link></p>
+              ) : (
+                <div className="found-grid">
+                  {found.map((item) => <ItemCard key={item.id} item={item} photoUrl={photos[item.photo_path]} />)}
+                </div>
+              )}
+            </section>
+            <section className="dash-section">
+              <h2>{t('myLost')} ({lost.length})</h2>
+              {lost.length === 0 ? (
+                <p className="dash-empty">{t('emptyLost')} <Link to="/report?kind=lost">{t('emptyLostLink')}</Link></p>
+              ) : (
+                <div className="found-grid">
+                  {lost.map((item) => (
+                    <ItemCard key={item.id} item={item} photoUrl={photos[item.photo_path]} note={matchNote(item)} />
+                  ))}
+                </div>
+              )}
+            </section>
+            <section className="dash-section">
+              <h2>{t('myClaims')} ({claims.length})</h2>
+              {claims.length === 0 ? (
+                <p className="dash-empty">{t('emptyClaims')} <Link to="/found">{t('emptyClaimsLink')}</Link></p>
+              ) : (
+                <div className="found-grid">
+                  {claims.map((claim) => {
+                    if (!claim.items) return <p className="dash-empty" key={claim.id}>{t('noItems')}</p>
+                    const current = stepIndex(claim.status)
+                    const options = claim.status === 'approved' && claim.items.drop_off_points ? upcomingSlots(claim.items.drop_off_points.hours_weekly) : []
+                    return (
+                      <ItemCard
+                        key={claim.id}
+                        item={claim.items}
+                        photoUrl={photos[claim.items.photo_path]}
+                        status={claim.status}
+                        footer={(
+                          <>
+                            {claim.status === 'rejected' ? <p className="muted">{t('notApproved')}</p> : (
+                              <div className="stepper">
+                                {steps.map((key, index) => <span key={key} className={index <= current ? 'done' : ''}>{t(key)}</span>)}
+                              </div>
+                            )}
+                            {claim.review_note && <p className="muted">{claim.review_note}</p>}
+                            {claim.status === 'approved' && !bookings[claim.id] && (
+                              <div className="stack">
+                                <label>{t('bookPickup')}
+                                  <select value={slot[claim.id] || ''} onChange={(event) => setSlot({ ...slot, [claim.id]: event.target.value })}>
+                                    <option value="">{t('chooseTime')}</option>
+                                    {options.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
+                                  </select>
+                                </label>
+                                {options.length === 0 && <p className="empty">{t('noSlots')}</p>}
+                                <button className="btn" type="button" onClick={() => book(claim)}>{t('saveBooking')}</button>
+                              </div>
+                            )}
+                            {bookings[claim.id] && <p>{t('bookedFor')} {new Date(bookings[claim.id].starts_at).toLocaleString()}</p>}
+                          </>
+                        )}
+                      />
+                    )
+                  })}
+                </div>
+              )}
+            </section>
+          </>
+        )}
+      </div>
+    </>
   )
 }
