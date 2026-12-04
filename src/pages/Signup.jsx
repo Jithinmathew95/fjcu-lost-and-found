@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react'
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../auth'
 import { useI18n } from '../i18n'
+import { ConfirmPasswordField, PasswordField } from '../components/PasswordField'
+import { passwordsMatch } from '../lib/password'
 import { supabase } from '../lib/supabase'
 import { localizedName } from '../lib/format'
 
@@ -13,6 +15,7 @@ export default function Signup() {
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
+  const [confirm, setConfirm] = useState('')
   const [accountKind, setAccountKind] = useState('student')
   const [desk, setDesk] = useState(false)
   const [officeId, setOfficeId] = useState('')
@@ -38,18 +41,23 @@ export default function Signup() {
       setError(t('needOffice'))
       return
     }
+    if (!passwordsMatch(password, confirm)) {
+      setError(t('passwordMismatch'))
+      return
+    }
     setSaving(true)
     try {
       await auth.signUp({
         name,
         email: email.trim(),
         password,
+        confirmPassword: confirm,
         accountKind,
         deskOfficeId: desk ? officeId : '',
       })
       navigate(location.state?.next || '/')
     } catch (err) {
-      setError(err.message || 'Could not sign up.')
+      setError(err.code === 'password_mismatch' ? t('passwordMismatch') : (err.message || 'Could not sign up.'))
       setSaving(false)
     }
   }
@@ -65,12 +73,23 @@ export default function Signup() {
           </label>
           <label className="field">
             <span>{t('email')}</span>
-            <input type="email" value={email} onChange={(event) => setEmail(event.target.value)} required />
+            <input type="email" name="email" autoComplete="email" value={email} onChange={(event) => setEmail(event.target.value)} required />
           </label>
-          <label className="field">
-            <span>{t('password')}</span>
-            <input type="password" value={password} onChange={(event) => setPassword(event.target.value)} minLength={6} required />
-          </label>
+          <PasswordField
+            id="signup-password"
+            name="new-password"
+            label={t('password')}
+            value={password}
+            onChange={(event) => setPassword(event.target.value)}
+            autoComplete="new-password"
+            minLength={6}
+          />
+          <ConfirmPasswordField
+            id="signup-confirm"
+            password={password}
+            value={confirm}
+            onChange={(event) => setConfirm(event.target.value)}
+          />
           <label className="field">
             <span>{t('accountKind')}</span>
             <select value={accountKind} onChange={(event) => setAccountKind(event.target.value)}>
@@ -102,7 +121,7 @@ export default function Signup() {
             </label>
           )}
           {error && <p className="error">{error}</p>}
-          <button className="btn" type="submit" disabled={saving}>{saving ? t('creating') : t('signup')}</button>
+          <button className="btn" type="submit" disabled={saving || !passwordsMatch(password, confirm)}>{saving ? t('creating') : t('signup')}</button>
         </form>
         <p className="muted auth-alt">{t('haveAccount')} <Link to="/login">{t('login')}</Link></p>
       </section>

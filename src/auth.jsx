@@ -53,7 +53,12 @@ export function AuthProvider({ children }) {
   }, [session])
 
   const value = useMemo(() => {
-    async function signUp({ name, email, password, accountKind, deskOfficeId }) {
+    async function signUp({ name, email, password, confirmPassword, accountKind, deskOfficeId }) {
+      if (!password || password !== confirmPassword) {
+        const mismatch = new Error('password_mismatch')
+        mismatch.code = 'password_mismatch'
+        throw mismatch
+      }
       const { data, error } = await supabase.auth.signUp({
         email,
         password,
@@ -76,6 +81,16 @@ export function AuthProvider({ children }) {
       const { data, error } = await supabase.auth.signInWithPassword({ email, password })
       if (error) throw error
       return data
+    }
+
+    async function changePassword({ password, confirmPassword }) {
+      if (!password || password !== confirmPassword) {
+        const mismatch = new Error('password_mismatch')
+        mismatch.code = 'password_mismatch'
+        throw mismatch
+      }
+      const { error } = await supabase.auth.updateUser({ password })
+      if (error) throw error
     }
 
     async function signOut() {
@@ -105,6 +120,7 @@ export function AuthProvider({ children }) {
       isSuper,
       signUp,
       signIn,
+      changePassword,
       signOut,
       refreshProfile,
     }

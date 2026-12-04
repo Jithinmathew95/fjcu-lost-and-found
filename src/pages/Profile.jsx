@@ -3,6 +3,8 @@ import { Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { SkeletonLines } from '../components/Skeleton'
 import { useAuth } from '../auth'
 import { useI18n } from '../i18n'
+import { ConfirmPasswordField, PasswordField } from '../components/PasswordField'
+import { passwordsMatch } from '../lib/password'
 import { supabase } from '../lib/supabase'
 
 export default function Profile() {
@@ -13,6 +15,7 @@ export default function Profile() {
   const [name, setName] = useState(auth.profile?.name || '')
   const [kind, setKind] = useState(auth.profile?.account_kind || 'student')
   const [password, setPassword] = useState('')
+  const [confirm, setConfirm] = useState('')
   const [message, setMessage] = useState('')
   const [error, setError] = useState('')
 
@@ -42,11 +45,18 @@ export default function Profile() {
   async function changePassword(event) {
     event.preventDefault()
     setError('')
-    const { error: passwordError } = await supabase.auth.updateUser({ password })
-    if (passwordError) setError(passwordError.message)
-    else {
+    setMessage('')
+    if (!passwordsMatch(password, confirm)) {
+      setError(t('passwordMismatch'))
+      return
+    }
+    try {
+      await auth.changePassword({ password, confirmPassword: confirm })
       setPassword('')
+      setConfirm('')
       setMessage(t('saved'))
+    } catch (err) {
+      setError(err.code === 'password_mismatch' ? t('passwordMismatch') : err.message)
     }
   }
 
@@ -84,11 +94,22 @@ export default function Profile() {
           </form>
           <form className="form-block" onSubmit={changePassword}>
             <h2>{t('changePassword')}</h2>
-            <label className="field">
-              <span>{t('newPassword')}</span>
-              <input type="password" minLength={6} value={password} onChange={(event) => setPassword(event.target.value)} required />
-            </label>
-            <button className="ghost" type="submit">{t('changePassword')}</button>
+            <PasswordField
+              id="profile-password"
+              name="new-password"
+              label={t('newPassword')}
+              value={password}
+              onChange={(event) => setPassword(event.target.value)}
+              autoComplete="new-password"
+              minLength={6}
+            />
+            <ConfirmPasswordField
+              id="profile-confirm"
+              password={password}
+              value={confirm}
+              onChange={(event) => setConfirm(event.target.value)}
+            />
+            <button className="ghost" type="submit" disabled={!passwordsMatch(password, confirm)}>{t('changePassword')}</button>
           </form>
           <section className="form-block">
             <h2>{t('deleteHeading')}</h2>

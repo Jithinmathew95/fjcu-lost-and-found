@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../auth'
 import { useI18n } from '../i18n'
+import { PasswordField } from '../components/PasswordField'
 
 export default function Login() {
   const auth = useAuth()
@@ -35,12 +36,16 @@ export default function Login() {
         <form className="stack" onSubmit={onSubmit}>
           <label className="field">
             <span>{t('email')}</span>
-            <input type="email" value={email} onChange={(event) => setEmail(event.target.value)} required />
+            <input type="email" name="username" autoComplete="username" value={email} onChange={(event) => setEmail(event.target.value)} required />
           </label>
-          <label className="field">
-            <span>{t('password')}</span>
-            <input type="password" value={password} onChange={(event) => setPassword(event.target.value)} required />
-          </label>
+          <PasswordField
+            id="login-password"
+            name="password"
+            label={t('password')}
+            value={password}
+            onChange={(event) => setPassword(event.target.value)}
+            autoComplete="current-password"
+          />
           {error && <p className="error">{error}</p>}
           <button className="btn" type="submit" disabled={saving}>{t('login')}</button>
         </form>
