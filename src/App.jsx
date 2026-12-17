@@ -1,5 +1,6 @@
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { AuthProvider } from './auth'
+import { HolidayProvider } from './holidayContext'
 import { I18nProvider } from './i18n'
 import SiteShell from './components/SiteShell'
 import Home from './pages/Home'
@@ -29,10 +30,13 @@ import NoticesEditor from './pages/admin/NoticesEditor'
 import ListsEditor from './pages/admin/ListsEditor'
 import UsersPage from './pages/admin/UsersPage'
 import ActivityPage from './pages/admin/ActivityPage'
+import PoliceNotices from './pages/PoliceNotices'
+import DataSources from './pages/DataSources'
 
 export default function App() {
   return (
     <I18nProvider>
+      <HolidayProvider>
       <AuthProvider>
         <BrowserRouter>
           <Routes>
@@ -55,6 +59,8 @@ export default function App() {
               <Route path="/profile" element={<Profile />} />
               <Route path="/notifications" element={<Notifications />} />
               <Route path="/map" element={<CampusMap />} />
+              <Route path="/police-notices" element={<PoliceNotices />} />
+              <Route path="/data-sources" element={<DataSources />} />
               <Route path="/admin" element={<BackOffice />}>
                 <Route index element={<Overview />} />
                 <Route path="claims" element={<ClaimsQueue />} />
@@ -71,6 +77,7 @@ export default function App() {
           </Routes>
         </BrowserRouter>
       </AuthProvider>
+      </HolidayProvider>
     </I18nProvider>
   )
 }

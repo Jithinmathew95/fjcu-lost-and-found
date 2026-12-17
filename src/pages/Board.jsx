@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import ItemCard from '../components/ItemCard'
 import PageBand from '../components/PageBand'
 import { SkeletonCards } from '../components/Skeleton'
@@ -154,6 +154,11 @@ export default function Board({ kind }) {
           <span>{t('page')} {page} / {pages}</span>
           <button className="ghost" type="button" disabled={page >= pages} onClick={() => setParam('page', String(page + 1))}>{t('next')}</button>
         </div>
+        {kind === 'found' && (
+          <article className="panel police-hint">
+            <h2><Link to="/police-notices">{t('policeFoundCard')}</Link></h2>
+          </article>
+        )}
       </section>
     </div>
     </>

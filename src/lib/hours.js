@@ -61,15 +61,21 @@ export function scheduleHours(hoursWeekly) {
   return sameSchedule(hoursWeekly, SEEDED_AFTER_HOURS) ? AFTER_HOURS : hoursWeekly
 }
 
-export function isOpenNow(hoursWeekly, date = new Date()) {
-  const slots = scheduleHours(hoursWeekly)
+export function isOpenAt(slots, date = new Date()) {
   const list = Array.isArray(slots) ? slots : []
   const { day, minutes } = taipeiParts(date)
   return list.some((slot) => (slot.days || []).includes(day) && coversMinute(toMinutes(slot.open), toMinutes(slot.close), minutes))
 }
 
-export function upcomingSlots(hoursWeekly, daysAhead = 7) {
-  const slots = Array.isArray(hoursWeekly) ? hoursWeekly : []
+export function isOpenNow(hoursWeekly, date = new Date()) {
+  return isOpenAt(scheduleHours(hoursWeekly), date)
+}
+
+export function upcomingSlots(hoursWeekly, daysAhead = 7, options = {}) {
+  const holidayOn = options.holidayOn || (() => null)
+  const resolveSlots = options.resolveSlots || ((base) => base)
+  const labelHoliday = options.labelHoliday || ((entry) => entry.description || '')
+  const base = scheduleHours(hoursWeekly)
   const results = []
   const startDay = taipeiDay()
   const cursor = new Date(`${startDay}T00:00:00+08:00`)
@@ -77,6 +83,21 @@ export function upcomingSlots(hoursWeekly, daysAhead = 7) {
     const dayDate = new Date(cursor.getTime() + offset * 86400000)
     const weekday = taipeiParts(dayDate).day
     const dateLabel = taipeiDay(dayDate)
+    const key = dateLabel.replace(/-/g, '')
+    const holiday = holidayOn(key)
+    const slots = resolveSlots(base, { date: dayDate, weekday, holiday, key }) || []
+    const weeklyHas = base.some((slot) => (slot.days || []).includes(weekday))
+    if (!slots.length) {
+      if (holiday?.description && weeklyHas) {
+        results.push({
+          value: `closed:${key}`,
+          label: labelHoliday(holiday),
+          closed: true,
+          holidayName: holiday.description,
+        })
+      }
+      continue
+    }
     for (const slot of slots) {
       if (!(slot.days || []).includes(weekday)) continue
       const open = toMinutes(slot.open)

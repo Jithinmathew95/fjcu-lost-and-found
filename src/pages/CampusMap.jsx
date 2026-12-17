@@ -1,16 +1,20 @@
 import { useEffect, useState } from 'react'
 import MiniMap from '../components/MiniMap'
 import PageBand from '../components/PageBand'
+import { HolidayFallback, HoursBadge, NextDayOff } from '../components/OfficeStatus'
 import { useI18n } from '../i18n'
 import { usePageTitle } from '../lib/usePageTitle'
 import { supabase } from '../lib/supabase'
+import { localizedName } from '../lib/format'
+import { localizedBuilding, localizedHours } from '../lib/campusText'
 
 const COLORS = { open: '#1A9B8A', claimed: '#C4622D', returned: '#8d8a85' }
 
 export default function CampusMap() {
-  const { t } = useI18n()
+  const { t, lang } = useI18n()
   usePageTitle(t('map'))
   const [markers, setMarkers] = useState([])
+  const [offices, setOffices] = useState([])
 
   useEffect(() => {
     if (!supabase) return undefined
@@ -26,6 +30,9 @@ export default function CampusMap() {
       }))
     }
     load()
+    supabase.from('drop_off_points').select('id, name, name_zh, building, hours, hours_weekly, phone').order('sort_order').then(({ data }) => {
+      if (active) setOffices(data || [])
+    })
     const channel = supabase.channel('campus-map').on('postgres_changes', { event: '*', schema: 'public', table: 'items' }, load).subscribe()
     return () => {
       active = false
@@ -38,6 +45,19 @@ export default function CampusMap() {
       <PageBand title={t('map')} intro={t('mapIntro')} />
       <div className="wrap section">
         <MiniMap markers={markers} height={520} />
+        <HolidayFallback />
+        <div className="card-grid office-map-list">
+          {offices.map((office) => (
+            <article className="office-card" key={office.id}>
+              <HoursBadge office={office} />
+              <h3>{localizedName(office, lang)}</h3>
+              <p className="muted">{localizedBuilding(office.building, lang)}</p>
+              <p className="muted">{localizedHours(office.hours, lang)}</p>
+              <p className="muted">{office.phone}</p>
+              <NextDayOff />
+            </article>
+          ))}
+        </div>
       </div>
     </>
   )

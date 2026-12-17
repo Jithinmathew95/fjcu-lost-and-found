@@ -4,6 +4,7 @@ import { useAuth } from '../auth'
 import { useI18n } from '../i18n'
 import { supabase } from '../lib/supabase'
 import { localizedName } from '../lib/format'
+import { HolidayFallback, HoursBadge, NextDayOff } from './OfficeStatus'
 
 const PAGE_TITLES = {
   '/': 'home',
@@ -14,6 +15,8 @@ const PAGE_TITLES = {
   '/about': 'about',
   '/notices': 'notices',
   '/map': 'map',
+  '/police-notices': 'policeTitle',
+  '/data-sources': 'dataSources',
   '/login': 'login',
   '/signup': 'signup',
   '/report': 'report',
@@ -206,6 +209,7 @@ export default function SiteShell() {
             <div className="dropdown">
               <MenuLink to="/found" onClick={close}>{t('foundItems')}</MenuLink>
               <MenuLink to="/lost" onClick={close}>{t('lostReports')}</MenuLink>
+              <MenuLink to="/police-notices" onClick={close}>{t('policeMenu')}</MenuLink>
             </div>
           </div>
           <div className={dropsClosed ? 'menu-drop shut' : 'menu-drop'} onMouseLeave={() => setDropsClosed(false)} onFocus={() => setDropsClosed(false)}>
@@ -259,7 +263,7 @@ function Footer() {
 
   useEffect(() => {
     if (!supabase) return
-    supabase.from('drop_off_points').select('id, name, name_zh, phone').order('sort_order').then(({ data }) => {
+    supabase.from('drop_off_points').select('id, name, name_zh, phone, hours_weekly').order('sort_order').then(({ data }) => {
       setOffices(data || [])
     })
   }, [])
@@ -275,9 +279,15 @@ function Footer() {
           </section>
           <section>
             <h3>{t('offices')}</h3>
+            <HolidayFallback />
             <div className="footer-offices">
               {offices.map((office) => (
-                <p key={office.id}><strong>{localizedName(office, lang)}</strong><span>{office.phone}</span></p>
+                <div className="footer-office" key={office.id}>
+                  <HoursBadge office={office} />
+                  <strong>{localizedName(office, lang)}</strong>
+                  <span>{office.phone}</span>
+                  <NextDayOff />
+                </div>
               ))}
             </div>
           </section>
@@ -285,10 +295,12 @@ function Footer() {
             <h3>{t('footerQuick')}</h3>
             <p><Link to="/found">{t('foundItems')}</Link></p>
             <p><Link to="/lost">{t('lostReports')}</Link></p>
+            <p><Link to="/police-notices">{t('policeMenu')}</Link></p>
             <p><Link to="/how-it-works">{t('how')}</Link></p>
             <p><Link to="/notices">{t('notices')}</Link></p>
             <p><Link to="/about">{t('about')}</Link></p>
             <p><a href="https://www.net.fju.edu.tw/lost/">{t('bannerLink')}</a></p>
+            <p><Link to="/data-sources">{t('dataSources')}</Link></p>
           </section>
           <section>
             <h3>{t('forStaff')}</h3>

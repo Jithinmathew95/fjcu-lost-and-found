@@ -9,6 +9,10 @@ import { supabase } from '../lib/supabase'
 import { ITEM_FIELDS } from '../lib/format'
 import { hidesPhoto, signedPhotoMap } from '../lib/photos'
 import { upcomingSlots } from '../lib/hours'
+import { formatHolidayWhen } from '../lib/holidays'
+import { slotOptions } from '../lib/officeHours'
+import { useHolidays } from '../holidayContext'
+import { HolidayFallback } from '../components/OfficeStatus'
 
 function stepIndex(status) {
   if (status === 'rejected') return -1
@@ -19,7 +23,8 @@ function stepIndex(status) {
 
 export default function Dashboard() {
   const auth = useAuth()
-  const { t } = useI18n()
+  const { t, lang } = useI18n()
+  const holidays = useHolidays()
   const location = useLocation()
   const [found, setFound] = useState([])
   const [lost, setLost] = useState([])
@@ -79,10 +84,19 @@ export default function Dashboard() {
   }
   if (!auth.session) return <Navigate to="/login" replace state={{ next: location.pathname }} />
 
+  function bookingOptions(office) {
+    if (!office) return []
+    return upcomingSlots(office.hours_weekly, 7, {
+      ...slotOptions(office.name),
+      holidayOn: holidays.status === 'ok' ? holidays.holidayOn : () => null,
+      labelHoliday: (entry) => formatHolidayWhen(holidays.entry(entry.date, lang) || entry, lang),
+    })
+  }
+
   async function book(claim) {
     setError('')
     const chosen = slot[claim.id]
-    if (!chosen) return
+    if (!chosen || chosen.startsWith('closed:')) return
     const { error: insertError } = await supabase.from('pickup_bookings').insert({
       claim_id: claim.id,
       item_id: claim.items.id,
@@ -141,7 +155,10 @@ export default function Dashboard() {
                   {claims.map((claim) => {
                     if (!claim.items) return <p className="dash-empty" key={claim.id}>{t('noItems')}</p>
                     const current = stepIndex(claim.status)
-                    const options = claim.status === 'approved' && claim.items.drop_off_points ? upcomingSlots(claim.items.drop_off_points.hours_weekly) : []
+                    const options = claim.status === 'approved' && claim.items.drop_off_points && holidays.status !== 'loading'
+                      ? bookingOptions(claim.items.drop_off_points)
+                      : []
+                    const picked = options.find((option) => option.value === slot[claim.id])
                     return (
                       <ItemCard
                         key={claim.id}
@@ -158,14 +175,18 @@ export default function Dashboard() {
                             {claim.review_note && <p className="muted">{claim.review_note}</p>}
                             {claim.status === 'approved' && !bookings[claim.id] && (
                               <div className="stack">
-                                <label>{t('bookPickup')}
-                                  <select value={slot[claim.id] || ''} onChange={(event) => setSlot({ ...slot, [claim.id]: event.target.value })}>
-                                    <option value="">{t('chooseTime')}</option>
-                                    {options.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
-                                  </select>
-                                </label>
-                                {options.length === 0 && <p className="empty">{t('noSlots')}</p>}
-                                <button className="btn" type="button" onClick={() => book(claim)}>{t('saveBooking')}</button>
+                                {holidays.status === 'loading' ? <p>{t('checkingHours')}</p> : (
+                                  <label>{t('bookPickup')}
+                                    <select value={slot[claim.id] || ''} onChange={(event) => setSlot({ ...slot, [claim.id]: event.target.value })}>
+                                      <option value="">{t('chooseTime')}</option>
+                                      {options.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
+                                    </select>
+                                  </label>
+                                )}
+                                <HolidayFallback />
+                                {holidays.status !== 'loading' && options.length === 0 && <p className="empty">{t('noSlots')}</p>}
+                                {picked?.closed && <p className="warn-note">{t('closedOnHoliday').replace('{name}', picked.holidayName)}</p>}
+                                <button className="btn" type="button" disabled={!slot[claim.id] || picked?.closed} onClick={() => book(claim)}>{t('saveBooking')}</button>
                               </div>
                             )}
                             {bookings[claim.id] && <p>{t('bookedFor')} {new Date(bookings[claim.id].starts_at).toLocaleString()}</p>}

@@ -9,7 +9,7 @@ import { useI18n } from '../i18n'
 import { supabase } from '../lib/supabase'
 import { ITEM_FIELDS, formatWhen, localizedName, matchReason } from '../lib/format'
 import { hidesPhoto, signedPhotoMap } from '../lib/photos'
-import { isOpenNow } from '../lib/hours'
+import { HolidayFallback, HoursBadge, NextDayOff } from '../components/OfficeStatus'
 import { localizedBuilding, localizedHours, localizedNote } from '../lib/campusText'
 import { SkeletonLines } from '../components/Skeleton'
 import { usePageTitle } from '../lib/usePageTitle'
@@ -90,7 +90,6 @@ export default function ItemDetail() {
       : null
   const canClaim = item.kind === 'found' && item.status === 'open' && item.posted_by !== auth.session?.user?.id
   const held = item.drop_off_points
-  const open = held ? isOpenNow(held.hours_weekly) : false
 
   async function share() {
     const url = window.location.href
@@ -146,13 +145,21 @@ export default function ItemDetail() {
           </p>
           {held && (
             <article className="office-card">
-              <span className={open ? 'pill pill-open' : 'pill pill-returned'}>{open ? t('openNow') : t('closed')}</span>
+              <HoursBadge office={held} />
               <h3>{t('heldAt')}</h3>
               <p>{localizedName(held, lang)}</p>
               <p>{localizedBuilding(held.building, lang)} · {held.room}</p>
               <p>{localizedHours(held.hours, lang)}</p>
               <p>{held.phone}</p>
               {held.note && <p className="muted">{localizedNote(held.note, lang)}</p>}
+              <NextDayOff />
+              <HolidayFallback />
+            </article>
+          )}
+          {item.kind === 'lost' && (
+            <article className="panel">
+              <h2><Link to="/police-notices">{t('policeTitle')}</Link></h2>
+              <p>{t('policeLostText')}</p>
             </article>
           )}
           {pin ? <MiniMap markers={[pin]} height={180} /> : <p className="muted">{t('mapMissing')}</p>}

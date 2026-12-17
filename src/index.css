@@ -546,7 +546,9 @@ th, td { text-align: left; padding: 10px; border-bottom: 1px solid var(--line); 
 .site-footer a:hover { text-decoration: underline; }
 .site-footer .footer-brand { font-size: 1.15rem; color: white; margin: 0; }
 .footer-offices { display: grid; gap: 10px; }
-.footer-offices p { display: flex; flex-direction: column; gap: 2px; }
+.footer-offices .footer-office { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; font-size: 0.875rem; }
+.footer-offices .next-off { color: #e4ddd2; margin: 0; }
+.site-footer .hours-fallback { color: #f0d48a; }
 .footer-offices strong { color: white; font-weight: 700; }
 .footer-bar {
   display: flex;
@@ -573,6 +575,20 @@ th, td { text-align: left; padding: 10px; border-bottom: 1px solid var(--line); 
 .skeleton-stack { display: grid; gap: 10px; }
 @keyframes skeleton { from { background-position: 100% 0; } to { background-position: 0 0; } }
 
+.pill-checking { background: var(--cream); color: var(--navy); }
+.warn-note { background: #fff6df; color: #7a5b12; border: 1px solid #e4d2a2; border-radius: 12px; padding: 10px 14px; margin: 0; }
+.hours-fallback { color: var(--gold-dark); font-size: 0.875rem; margin: 0 0 12px; }
+.next-off { color: var(--muted); font-size: 0.875rem; margin: 0; }
+.source-line { color: var(--muted); margin: 0 0 12px; }
+.police-tools { align-items: center; margin-bottom: 8px; }
+.police-tools + .row-actions { margin-bottom: 16px; }
+.check-line { display: flex; gap: 8px; align-items: center; }
+.source-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.source-url { display: grid; gap: 4px; overflow-wrap: anywhere; }
+.source-url a { font-size: 0.8125rem; }
+.police-hint { margin-top: 16px; }
+.office-map-list { margin-top: 20px; }
+
 @media (min-width: 800px) {
   :root { --page-pad: 24px; }
 }
@@ -598,6 +614,7 @@ th, td { text-align: left; padding: 10px; border-bottom: 1px solid var(--line); 
   .found-grid, .notice-grid, .category-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .steps::before { display: none; }
   .footer-grid { grid-template-columns: 1fr; }
+  .source-grid { grid-template-columns: 1fr; }
   .section-head { align-items: flex-start; flex-direction: column; }
   .office-main { padding: 20px var(--page-pad) 36px; }
 }
