@@ -38,7 +38,7 @@ export default function Offices() {
               <p>{localizedHours(office.hours, lang)}</p>
               <p>{office.phone}</p>
               {office.note && <p className="muted">{localizedNote(office.note, lang)}</p>}
-              <NextDayOff />
+              <NextDayOff office={office} />
               <p><Link to={`/report?kind=found&office=${office.id}`}>{t('report')}</Link></p>
             </article>
           ))}

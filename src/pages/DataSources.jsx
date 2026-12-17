@@ -59,7 +59,7 @@ export default function DataSources() {
       usedFor: t('policeUsedFor'),
       url: POLICE_SOURCE.url,
       refresh: t('policeRefresh'),
-      sourceTime: police.payload?.newestNoticeAt ? taipeiStamp(police.payload.newestNoticeAt, lang) : (police.status === 'ok' ? t('noSourceTime') : '—'),
+      sourceTime: police.payload?.fileUpdatedAt ? taipeiStamp(police.payload.fileUpdatedAt, lang) : (police.status === 'ok' ? t('noSourceTime') : '—'),
       fetched: police.payload?.fetchedAt ? taipeiStamp(police.payload.fetchedAt, lang) : '—',
       status: police.status,
       error: police.error,

@@ -1,4 +1,4 @@
-import { isOpenAt, scheduleHours, taipeiDay, taipeiParts } from './hours'
+import { isOpenAt, scheduleHours, taipeiDay } from './hours'
 
 const CLOSED_ON_HOLIDAY = new Set([
   'Life Guidance Section, Office of Student Affairs',
@@ -7,32 +7,20 @@ const CLOSED_ON_HOLIDAY = new Set([
 ])
 
 export function officeRules(name) {
-  if (name === 'Military Training Office') return { militaryWeekendOnHoliday: true }
   if (CLOSED_ON_HOLIDAY.has(name)) return { closesOnHoliday: true }
   return {}
 }
 
-function weekendAllWeek(slots) {
-  return (slots || [])
-    .filter((slot) => (slot.days || []).some((day) => day === 0 || day === 6))
-    .map((slot) => ({ ...slot, days: [0, 1, 2, 3, 4, 5, 6] }))
-}
-
-export function resolveOfficeSlots(name, baseSlots, { holiday, weekday }) {
-  const rules = officeRules(name)
-  if (rules.closesOnHoliday && holiday?.isHoliday) return []
-  if (rules.militaryWeekendOnHoliday && holiday?.isHoliday && weekday >= 1 && weekday <= 5) {
-    return weekendAllWeek(baseSlots)
-  }
+export function resolveOfficeSlots(name, baseSlots, { holiday }) {
+  if (officeRules(name).closesOnHoliday && holiday?.isHoliday) return []
   return baseSlots
 }
 
 export function isOfficeOpen(office, date = new Date(), holidayOn) {
   const key = taipeiDay(date).replace(/-/g, '')
   const holiday = holidayOn?.(key) || null
-  const weekday = taipeiParts(date).day
   const base = scheduleHours(office?.hours_weekly)
-  const slots = resolveOfficeSlots(office?.name, base, { holiday, weekday })
+  const slots = resolveOfficeSlots(office?.name, base, { holiday })
   return isOpenAt(slots, date)
 }
 

@@ -2,7 +2,7 @@ import { useI18n } from '../i18n'
 import { useHolidays } from '../holidayContext'
 import { isOpenNow } from '../lib/hours'
 import { formatHolidayWhen } from '../lib/holidays'
-import { isOfficeOpen } from '../lib/officeHours'
+import { isOfficeOpen, officeRules } from '../lib/officeHours'
 
 export function HoursBadge({ office }) {
   const { t } = useI18n()
@@ -14,13 +14,23 @@ export function HoursBadge({ office }) {
   return <span className={open ? 'pill pill-open' : 'pill pill-returned'}>{open ? t('openNow') : t('closed')}</span>
 }
 
-export function NextDayOff() {
+export function NextDayOff({ office }) {
+  const { t, lang } = useI18n()
+  const holidays = useHolidays()
+  if (!officeRules(office?.name).closesOnHoliday) return null
+  if (holidays.status !== 'ok') return null
+  const entry = holidays.nextNamed(lang)
+  if (!entry) return null
+  return <p className="next-off">{t('nextDayOff').replace('{when}', formatHolidayWhen(entry, lang))}</p>
+}
+
+export function NextPublicHoliday() {
   const { t, lang } = useI18n()
   const holidays = useHolidays()
   if (holidays.status !== 'ok') return null
   const entry = holidays.nextNamed(lang)
   if (!entry) return null
-  return <p className="next-off">{t('nextDayOff').replace('{when}', formatHolidayWhen(entry, lang))}</p>
+  return <p className="next-off">{t('nextPublicHoliday').replace('{when}', formatHolidayWhen(entry, lang))}</p>
 }
 
 export function HolidayFallback() {

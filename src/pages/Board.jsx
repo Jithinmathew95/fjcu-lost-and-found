@@ -156,7 +156,9 @@ export default function Board({ kind }) {
         </div>
         {kind === 'found' && (
           <article className="panel police-hint">
-            <h2><Link to="/police-notices">{t('policeFoundCard')}</Link></h2>
+            <h2>{t('policeFoundCard')}</h2>
+            <p>{t('policeFoundText')}</p>
+            <Link className="btn" to="/police-notices">{t('policeFoundButton')}</Link>
           </article>
         )}
       </section>

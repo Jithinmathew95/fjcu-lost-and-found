@@ -10,7 +10,7 @@ import { supabase } from '../lib/supabase'
 import { ITEM_FIELDS, formatFullDate, localizedName } from '../lib/format'
 import { hidesPhoto, signedPhotoMap } from '../lib/photos'
 import { localizedBuilding, localizedHours } from '../lib/campusText'
-import { HolidayFallback, HoursBadge, NextDayOff } from '../components/OfficeStatus'
+import { HolidayFallback, HoursBadge } from '../components/OfficeStatus'
 
 const STEP_ICONS = [
   'M11 19a8 8 0 1 1 0-16 8 8 0 0 1 0 16zm8 2l-4.2-4.2',
@@ -153,7 +153,6 @@ export default function Home() {
                 <p className="muted">{localizedBuilding(office.building, lang)}</p>
                 <p className="muted">{localizedHours(office.hours, lang)}</p>
                 <p className="muted">{office.phone}</p>
-                <NextDayOff />
               </article>
             ))}
           </div>

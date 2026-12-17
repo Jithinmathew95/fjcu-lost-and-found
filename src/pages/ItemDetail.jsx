@@ -152,7 +152,7 @@ export default function ItemDetail() {
               <p>{localizedHours(held.hours, lang)}</p>
               <p>{held.phone}</p>
               {held.note && <p className="muted">{localizedNote(held.note, lang)}</p>}
-              <NextDayOff />
+              <NextDayOff office={held} />
               <HolidayFallback />
             </article>
           )}

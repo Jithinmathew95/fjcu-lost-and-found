@@ -75,6 +75,7 @@ export function upcomingSlots(hoursWeekly, daysAhead = 7, options = {}) {
   const holidayOn = options.holidayOn || (() => null)
   const resolveSlots = options.resolveSlots || ((base) => base)
   const labelHoliday = options.labelHoliday || ((entry) => entry.description || '')
+  const stored = Array.isArray(hoursWeekly) ? hoursWeekly : []
   const base = scheduleHours(hoursWeekly)
   const results = []
   const startDay = taipeiDay()
@@ -109,7 +110,7 @@ export function upcomingSlots(hoursWeekly, daysAhead = 7, options = {}) {
           const hour = String(Math.floor(minute / 60)).padStart(2, '0')
           const min = String(minute % 60).padStart(2, '0')
           const startsAt = new Date(`${dateLabel}T${hour}:${min}:00+08:00`)
-          if (startsAt.getTime() > Date.now()) {
+          if (startsAt.getTime() > Date.now() && isOpenAt(stored, startsAt)) {
             results.push({ value: startsAt.toISOString(), label: `${dateLabel} ${hour}:${min}` })
           }
           minute += 30

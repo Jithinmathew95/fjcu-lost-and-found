@@ -20,6 +20,10 @@ export function parseFoundAt(raw) {
   const dayNum = Number(day)
   const hourNum = Number(hour)
   const minuteNum = Number(minute)
+  const yearNum = Number(year)
+  const taipeiYear = Number(new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Taipei', year: 'numeric' }).format(new Date()))
+  // A few rows use a year like 2102. That is not when the file was updated.
+  if (yearNum < 2010 || yearNum > taipeiYear + 1) return null
   if (monthNum < 1 || monthNum > 12 || dayNum < 1 || dayNum > 31 || hourNum > 23 || minuteNum > 59) return null
   const iso = `${year}-${month}-${day}T${hour}:${minute}:00+08:00`
   const date = new Date(iso)
@@ -49,14 +53,15 @@ export function buildPolicePayload(csvText, fetchedAt) {
     relax_column_count: true,
   })
   const notices = []
+  let fileUpdatedAt = null
   for (const row of records) {
     const receipt = clean(row.OP_AC_RCNO)
     const dateRaw = clean(row.OP_PU_DATE)
     if (receipt === '收據編號' || dateRaw.includes('拾得')) continue
-    const units = [row.OP_AC_UNIT_NM1, row.OP_AC_UNIT_NM2, row.OP_AC_UNIT_NM3].map(clean)
-    if (!units.some((unit) => unit.includes(BRANCH))) continue
     const foundAt = parseFoundAt(dateRaw)
-    if (!foundAt) continue
+    if (foundAt && (!fileUpdatedAt || foundAt > fileUpdatedAt)) fileUpdatedAt = foundAt
+    const units = [row.OP_AC_UNIT_NM1, row.OP_AC_UNIT_NM2, row.OP_AC_UNIT_NM3].map(clean)
+    if (!foundAt || !units.some((unit) => unit.includes(BRANCH))) continue
     notices.push({
       receipt,
       station: clean(row.OP_AC_UNIT_NM3),
@@ -69,6 +74,7 @@ export function buildPolicePayload(csvText, fetchedAt) {
   return {
     source: SOURCE_NAME,
     sourceUrl: SOURCE_URL,
+    fileUpdatedAt,
     newestNoticeAt: notices[0]?.foundAt || null,
     fetchedAt,
     count: notices.length,

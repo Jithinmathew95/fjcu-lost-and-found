@@ -463,7 +463,8 @@ input[type="date"] { padding-right: 8px; }
 .pill-approve { background: var(--teal); color: white; border: 0; cursor: pointer; }
 .pill-reject { background: var(--grey); color: #4b5563; border: 0; cursor: pointer; }
 
-.layout { display: grid; grid-template-columns: minmax(300px, 340px) minmax(0, 1fr); gap: 24px; padding-top: 28px; padding-bottom: 48px; }
+.layout { display: grid; grid-template-columns: minmax(300px, 340px) minmax(0, 1fr); gap: 24px; padding-top: 28px; padding-bottom: 48px; align-items: start; }
+.filters { align-content: start; }
 .field select, .stack select, .filters select, .panel select, .board-toolbar select { padding-right: 42px; }
 .board-toolbar { display: flex; justify-content: flex-end; gap: 12px; align-items: center; margin-bottom: 14px; flex-wrap: wrap; }
 .board-toolbar h1 { margin: 0; }
@@ -548,7 +549,7 @@ th, td { text-align: left; padding: 10px; border-bottom: 1px solid var(--line); 
 .footer-offices { display: grid; gap: 10px; }
 .footer-offices .footer-office { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; font-size: 0.875rem; }
 .footer-offices .next-off { color: #e4ddd2; margin: 0; }
-.site-footer .hours-fallback { color: #f0d48a; }
+.site-footer .hours-fallback, .site-footer .next-off { color: #e4ddd2; }
 .footer-offices strong { color: white; font-weight: 700; }
 .footer-bar {
   display: flex;
@@ -579,18 +580,30 @@ th, td { text-align: left; padding: 10px; border-bottom: 1px solid var(--line); 
 .warn-note { background: #fff6df; color: #7a5b12; border: 1px solid #e4d2a2; border-radius: 12px; padding: 10px 14px; margin: 0; }
 .hours-fallback { color: var(--gold-dark); font-size: 0.875rem; margin: 0 0 12px; }
 .next-off { color: var(--muted); font-size: 0.875rem; margin: 0; }
-.source-line { color: var(--muted); margin: 0 0 12px; }
-.police-tools { align-items: center; margin-bottom: 8px; }
-.police-tools + .row-actions { margin-bottom: 16px; }
+.source-line { color: var(--muted); margin: 0; }
+.police-controls { display: grid; gap: 12px; margin: 16px 0 12px; }
+.police-search { max-width: 420px; }
+.police-filters { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+.police-filters .ghost[aria-pressed="true"] {
+  background: var(--steel);
+  border-color: var(--steel);
+  color: white;
+}
+.police-grid { display: grid; grid-template-columns: 1fr; gap: 10px; }
+.police-card { padding: 12px 14px; display: grid; gap: 4px; align-content: start; }
+.police-card h2 { font-size: 1rem; line-height: 1.35; margin: 0; }
+.police-card p { margin: 0; font-size: 0.875rem; }
 .check-line { display: flex; gap: 8px; align-items: center; }
 .source-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
 .source-url { display: grid; gap: 4px; overflow-wrap: anywhere; }
 .source-url a { font-size: 0.8125rem; }
-.police-hint { margin-top: 16px; }
+.police-hint { margin-top: 20px; display: grid; gap: 8px; justify-items: start; }
+.police-hint h2, .police-hint p { margin: 0; }
 .office-map-list { margin-top: 20px; }
 
 @media (min-width: 800px) {
   :root { --page-pad: 24px; }
+  .police-grid { grid-template-columns: 1fr 1fr; }
 }
 
 @media (max-width: 1180px) {

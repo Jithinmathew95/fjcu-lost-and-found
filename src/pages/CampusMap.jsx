@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import MiniMap from '../components/MiniMap'
 import PageBand from '../components/PageBand'
-import { HolidayFallback, HoursBadge, NextDayOff } from '../components/OfficeStatus'
+import { HolidayFallback, HoursBadge } from '../components/OfficeStatus'
 import { useI18n } from '../i18n'
 import { usePageTitle } from '../lib/usePageTitle'
 import { supabase } from '../lib/supabase'
@@ -54,7 +54,6 @@ export default function CampusMap() {
               <p className="muted">{localizedBuilding(office.building, lang)}</p>
               <p className="muted">{localizedHours(office.hours, lang)}</p>
               <p className="muted">{office.phone}</p>
-              <NextDayOff />
             </article>
           ))}
         </div>

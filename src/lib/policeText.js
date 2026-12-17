@@ -9,12 +9,30 @@ export const POLICE_FILTERS = [
   { id: 'cards', label: 'Cards & ID · 卡、證', terms: ['卡', '證'] },
   { id: 'keys', label: 'Keys · 鑰匙', terms: ['鑰匙'] },
   { id: 'bag', label: 'Bag · 包', terms: ['包'] },
+  { id: 'campus', label: 'On campus · 輔仁', terms: ['輔仁', '中正路510號'], scope: 'notice' },
 ]
 
 export function noticeItemText(text) {
   const source = String(text || '')
   const cut = source.search(/請失主/)
   return (cut === -1 ? source : source.slice(0, cut)).replace(/\s+/g, ' ').trim()
+}
+
+export function displayNoticeText(text) {
+  return noticeItemText(text)
+    .replace(/^拾得人拾獲\s*[:：]\s*/, '')
+    .replace(/[，,]+$/g, '')
+    .trim()
+}
+
+export function shortStation(station, precinctLabel) {
+  const full = String(station || '').trim()
+  const mark = '新莊分局'
+  const at = full.indexOf(mark)
+  const local = at === -1 ? full : full.slice(at + mark.length).trim()
+  if (!local) return precinctLabel
+  if (at === -1) return full
+  return `${precinctLabel} · ${local}`
 }
 
 export function isCashOnly(text) {
@@ -27,9 +45,11 @@ export function isCashOnly(text) {
   return rest.length === 0
 }
 
-export function matchesTerms(text, terms) {
-  const items = noticeItemText(text)
-  return terms.some((term) => items.includes(term))
+export function matchesFilter(notice, filter) {
+  const source = filter.scope === 'notice'
+    ? [notice.place, notice.text].join(' ')
+    : noticeItemText(notice.text)
+  return filter.terms.some((term) => source.includes(term))
 }
 
 export function noticeAgeDays(iso, today = new Date()) {

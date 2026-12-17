@@ -4,7 +4,7 @@ import { useAuth } from '../auth'
 import { useI18n } from '../i18n'
 import { supabase } from '../lib/supabase'
 import { localizedName } from '../lib/format'
-import { HolidayFallback, HoursBadge, NextDayOff } from './OfficeStatus'
+import { HolidayFallback, HoursBadge, NextPublicHoliday } from './OfficeStatus'
 
 const PAGE_TITLES = {
   '/': 'home',
@@ -279,6 +279,7 @@ function Footer() {
           </section>
           <section>
             <h3>{t('offices')}</h3>
+            <NextPublicHoliday />
             <HolidayFallback />
             <div className="footer-offices">
               {offices.map((office) => (
@@ -286,7 +287,6 @@ function Footer() {
                   <HoursBadge office={office} />
                   <strong>{localizedName(office, lang)}</strong>
                   <span>{office.phone}</span>
-                  <NextDayOff />
                 </div>
               ))}
             </div>

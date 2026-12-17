@@ -3,7 +3,7 @@ import PageBand from '../components/PageBand'
 import { SkeletonLines } from '../components/Skeleton'
 import { useI18n } from '../i18n'
 import { usePageTitle } from '../lib/usePageTitle'
-import { POLICE_FILTERS, isCashOnly, matchesTerms, noticeAgeDays, noticeItemText, taipeiStamp } from '../lib/policeText'
+import { POLICE_FILTERS, displayNoticeText, isCashOnly, matchesFilter, noticeAgeDays, noticeItemText, shortStation, taipeiStamp } from '../lib/policeText'
 
 const PAGE_SIZE = 20
 
@@ -38,7 +38,7 @@ export default function PoliceNotices() {
       if (hideCash && isCashOnly(notice.text)) return false
       if (filters.length && !filters.some((id) => {
         const filter = POLICE_FILTERS.find((item) => item.id === id)
-        return filter && matchesTerms(notice.text, filter.terms)
+        return filter && matchesFilter(notice, filter)
       })) return false
       if (!needle) return true
       const haystack = [notice.receipt, notice.station, notice.place, notice.text, noticeItemText(notice.text)].join(' ').toLowerCase()
@@ -49,7 +49,8 @@ export default function PoliceNotices() {
   const pages = Math.max(1, Math.ceil(shown.length / PAGE_SIZE))
   const current = Math.min(page, pages)
   const slice = shown.slice((current - 1) * PAGE_SIZE, current * PAGE_SIZE)
-  const stale = noticeAgeDays(payload?.newestNoticeAt) > 3
+  const fileAge = noticeAgeDays(payload?.fileUpdatedAt)
+  const stale = fileAge != null && fileAge > 3
 
   function toggle(id) {
     setPage(1)
@@ -78,26 +79,32 @@ export default function PoliceNotices() {
           <>
             <p className="source-line">
               {t('policeStatus')
-                .replace('{date}', taipeiStamp(payload.newestNoticeAt, lang))
+                .replace('{file}', taipeiStamp(payload.fileUpdatedAt, lang))
+                .replace('{notice}', taipeiStamp(payload.newestNoticeAt, lang))
                 .replace('{time}', taipeiStamp(payload.fetchedAt, lang))}
             </p>
-            {stale && <p className="warn-note" role="status">{t('policeStale')}</p>}
-            <div className="row-actions police-tools">
-              <input
-                placeholder={t('policeSearch')}
-                aria-label={t('policeSearch')}
-                value={query}
-                onChange={(event) => { setQuery(event.target.value); setPage(1) }}
-              />
+            {stale && (
+              <p className="warn-note" role="status">
+                {t('policeStale').replace('{date}', taipeiStamp(payload.fileUpdatedAt, lang))}
+              </p>
+            )}
+            <div className="police-controls">
+              <label className="field police-search">
+                <span>{t('policeSearch')}</span>
+                <input
+                  value={query}
+                  onChange={(event) => { setQuery(event.target.value); setPage(1) }}
+                />
+              </label>
               <label className="check-line">
                 <input type="checkbox" checked={hideCash} onChange={(event) => { setHideCash(event.target.checked); setPage(1) }} />
                 {t('hideCash')}
               </label>
             </div>
-            <div className="row-actions">
+            <div className="police-filters">
               {POLICE_FILTERS.map((filter) => (
                 <button
-                  className={filters.includes(filter.id) ? 'pill pill-open' : 'ghost'}
+                  className="ghost"
                   type="button"
                   key={filter.id}
                   aria-pressed={filters.includes(filter.id)}
@@ -108,13 +115,13 @@ export default function PoliceNotices() {
               ))}
             </div>
             {slice.length === 0 && <p className="empty">{t('noItems')}</p>}
-            <div className="stack">
+            <div className="police-grid">
               {slice.map((notice) => (
-                <article className="panel" key={notice.receipt}>
+                <article className="panel police-card" key={notice.receipt}>
                   <p className="muted">{t('dateFound')}: {taipeiStamp(notice.foundAt, lang)}</p>
-                  <h2>{noticeItemText(notice.text) || notice.text}</h2>
+                  <h2>{displayNoticeText(notice.text) || notice.text}</h2>
                   <p>{t('place')}: {notice.place}</p>
-                  <p>{t('policeStation')}: {notice.station}</p>
+                  <p title={notice.station}>{t('policeStation')}: {shortStation(notice.station, t('xinzhuangPrecinct'))}</p>
                   <p className="muted">{t('receipt')}: {notice.receipt}</p>
                 </article>
               ))}
