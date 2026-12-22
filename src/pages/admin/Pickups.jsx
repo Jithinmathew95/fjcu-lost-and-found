@@ -7,7 +7,7 @@ import { taipeiDay } from '../../lib/hours'
 
 export default function Pickups() {
   const auth = useAuth()
-  const { t } = useI18n()
+  const { t, lang } = useI18n()
   const [rows, setRows] = useState([])
   const [error, setError] = useState('')
 
@@ -41,7 +41,7 @@ export default function Pickups() {
       {rows.map((row) => (
         <article className="panel" key={row.id}>
           <p><Link to={`/items/${row.items?.id}`}>{row.items?.title}</Link></p>
-          <p>{new Date(row.starts_at).toLocaleString()}</p>
+          <p>{new Date(row.starts_at).toLocaleString(lang === 'zh' ? 'zh-TW' : 'en-GB', { timeZone: 'Asia/Taipei' })}</p>
           {row.items?.status !== 'returned' && (
             <button className="pill pill-approve" type="button" onClick={() => returned(row.items.id)}>{t('markReturned')}</button>
           )}

@@ -4,12 +4,12 @@ const CASH = /新[臺台]幣[^，,、。;；]*/g
 const CASH_WORDS = /現金|紙幣|紙鈔|硬幣|銅板|外幣|美金|美元|日[幣圓]|歐元|港幣|人民幣|[百佰伍仟千]元鈔|元鈔|若干元/g
 
 export const POLICE_FILTERS = [
-  { id: 'wallet', label: 'Wallet · 皮夾、錢包', terms: ['皮夾', '錢包'] },
-  { id: 'phone', label: 'Phone · 手機', terms: ['手機'] },
-  { id: 'cards', label: 'Cards & ID · 卡、證', terms: ['卡', '證'] },
-  { id: 'keys', label: 'Keys · 鑰匙', terms: ['鑰匙'] },
-  { id: 'bag', label: 'Bag · 包', terms: ['包'] },
-  { id: 'campus', label: 'On campus · 輔仁', terms: ['輔仁', '中正路510號'], scope: 'notice' },
+  { id: 'wallet', en: 'Wallet', zh: '皮夾、錢包', terms: ['皮夾', '錢包'] },
+  { id: 'phone', en: 'Phone', zh: '手機', terms: ['手機'] },
+  { id: 'cards', en: 'Cards and ID', zh: '卡、證', terms: ['卡', '證'] },
+  { id: 'keys', en: 'Keys', zh: '鑰匙', terms: ['鑰匙'] },
+  { id: 'bag', en: 'Bag', zh: '包', terms: ['包'] },
+  { id: 'campus', en: 'On campus', zh: '輔仁', terms: ['輔仁', '中正路510號'], scope: 'notice' },
 ]
 
 export function noticeItemText(text) {

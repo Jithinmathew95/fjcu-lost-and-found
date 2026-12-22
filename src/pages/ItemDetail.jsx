@@ -9,6 +9,7 @@ import { useI18n } from '../i18n'
 import { supabase } from '../lib/supabase'
 import { ITEM_FIELDS, formatWhen, localizedName, matchReason } from '../lib/format'
 import { hidesPhoto, signedPhotoMap } from '../lib/photos'
+import PickupBooker from '../components/PickupBooker'
 import { HolidayFallback, HoursBadge, NextDayOff } from '../components/OfficeStatus'
 import { localizedBuilding, localizedHours, localizedNote } from '../lib/campusText'
 import { SkeletonLines } from '../components/Skeleton'
@@ -28,6 +29,8 @@ export default function ItemDetail() {
   const [copied, setCopied] = useState(false)
   const [loading, setLoading] = useState(true)
   const [tick, setTick] = useState(0)
+  const [myClaim, setMyClaim] = useState(null)
+  const [myBooking, setMyBooking] = useState(null)
   usePageTitle(item?.title || '')
 
   useEffect(() => {
@@ -51,7 +54,11 @@ export default function ItemDetail() {
       const itemRow = data && !data.is_demo ? data : null
       setItem(itemRow)
       setLoading(false)
-      if (!itemRow) return
+      if (!itemRow) {
+        setMyClaim(null)
+        setMyBooking(null)
+        return
+      }
       const { data: extra } = await supabase.from('item_photos').select('photo_path, sort_order').eq('item_id', itemRow.id).order('sort_order')
       const paths = (extra || []).map((row) => row.photo_path)
       const all = paths.length ? paths : [itemRow.photo_path].filter(Boolean)
@@ -75,10 +82,30 @@ export default function ItemDetail() {
       if (!alive) return
       setSimilar(rows)
       setSimilarPhotos(await signedPhotoMap(rows.filter((row) => !hidesPhoto(row)).map((row) => row.photo_path)))
+      if (auth.session) {
+        const { data: claimRow } = await supabase
+          .from('claims')
+          .select(`id, status, items (${ITEM_FIELDS})`)
+          .eq('item_id', itemRow.id)
+          .eq('user_id', auth.session.user.id)
+          .eq('status', 'approved')
+          .maybeSingle()
+        if (!alive) return
+        setMyClaim(claimRow || null)
+        if (claimRow) {
+          const { data: bookingRow } = await supabase.from('pickup_bookings').select('id, starts_at, office_id').eq('claim_id', claimRow.id).maybeSingle()
+          if (alive) setMyBooking(bookingRow || null)
+        } else {
+          setMyBooking(null)
+        }
+      } else {
+        setMyClaim(null)
+        setMyBooking(null)
+      }
     }
     load()
     return () => { alive = false }
-  }, [id, tick])
+  }, [id, tick, auth.session])
 
   if (loading) return <div className="wrap section"><SkeletonLines count={6} /></div>
   if (!item) return <div className="wrap section"><p className="empty">{t('notOnBoard')}</p></div>
@@ -164,6 +191,16 @@ export default function ItemDetail() {
             </article>
           )}
           {pin ? <MiniMap markers={[pin]} height={180} /> : <p className="muted">{t('mapMissing')}</p>}
+          {myClaim && (
+            <article className="pickup-highlight">
+              <h2>{t('claimedApprovedBook').replace('{item}', item.title)}</h2>
+              <PickupBooker
+                claim={myClaim}
+                booking={myBooking}
+                onSaved={() => setTick((value) => value + 1)}
+              />
+            </article>
+          )}
           {canClaim && (
             <Link className="btn" to={auth.session ? `/items/${item.id}/claim` : '/login'} state={{ next: `/items/${item.id}/claim` }}>{t('claim')}</Link>
           )}

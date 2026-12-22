@@ -25,6 +25,8 @@ export default function BackOffice() {
   if (!auth.session) return <Navigate to="/login" replace state={{ next: location.pathname }} />
   if (!auth.isStaff) return <div className="wrap section"><p className="empty">{t('onlyDesk')}</p></div>
 
+  const adminOnly = ['/admin/notices', '/admin/lists', '/admin/users'].includes(location.pathname)
+
   return (
     <div className="back-office">
       <aside className="side-nav">
@@ -34,7 +36,7 @@ export default function BackOffice() {
         ))}
       </aside>
       <section className="office-main">
-        <Outlet />
+        {adminOnly && !auth.isAdmin ? <p className="empty">{t('onlyAdmins')}</p> : <Outlet />}
       </section>
     </div>
   )

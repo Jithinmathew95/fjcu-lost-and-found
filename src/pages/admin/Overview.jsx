@@ -363,13 +363,13 @@ function Alert({ to, count, label }) {
 
 function definitionRows(t) {
   return [
-    { name: t('dashFound'), table: 'items', date: 'happened_on', filter: t('dashDefFoundFilter'), formula: t('dashDefFoundFormula'), unit: t('dashUnitItems') },
-    { name: t('dashReturnRate'), table: 'items', date: 'happened_on', filter: t('dashDefFoundFilter'), formula: t('dashDefRateFormula'), unit: '%' },
-    { name: t('dashAvgDays'), table: 'items', date: 'returned_at', filter: t('dashDefAvgFilter'), formula: t('dashDefAvgFormula'), unit: t('dashUnitDays') },
-    { name: t('dashPending'), table: 'claims', date: t('dashDefNow'), filter: t('dashDefPendingFilter'), formula: t('dashDefPendingFormula'), unit: t('dashUnitClaims') },
-    { name: t('dashBarTitle'), table: 'items, categories', date: 'happened_on', filter: t('dashDefFoundFilter'), formula: t('dashDefBarFormula'), unit: t('dashUnitItems') },
-    { name: t('dashPieTitle'), table: 'items', date: 'happened_on', filter: t('dashDefFoundFilter'), formula: t('dashDefPieFormula'), unit: t('dashUnitItems') },
-    { name: t('dashLineTitleDay'), table: 'items', date: 'happened_on, returned_at', filter: t('dashDefLineFilter'), formula: t('dashDefLineFormula'), unit: t('dashUnitItems') },
-    { name: t('dashDemoHistory'), table: 'items', date: 'happened_on', filter: t('dashDefDemoFilter'), formula: t('dashDefDemoFormula'), unit: t('dashUnitItems') },
+    { name: t('dashFound'), table: t('dashTableItems'), date: t('dashDateFound'), filter: t('dashDefFoundFilter'), formula: t('dashDefFoundFormula'), unit: t('dashUnitItems') },
+    { name: t('dashReturnRate'), table: t('dashTableItems'), date: t('dashDateFound'), filter: t('dashDefFoundFilter'), formula: t('dashDefRateFormula'), unit: '%' },
+    { name: t('dashAvgDays'), table: t('dashTableItems'), date: t('dashDateReturned'), filter: t('dashDefAvgFilter'), formula: t('dashDefAvgFormula'), unit: t('dashUnitDays') },
+    { name: t('dashPending'), table: t('dashTableClaims'), date: t('dashDefNow'), filter: t('dashDefPendingFilter'), formula: t('dashDefPendingFormula'), unit: t('dashUnitClaims') },
+    { name: t('dashBarTitle'), table: t('dashTableItemsCategories'), date: t('dashDateFound'), filter: t('dashDefFoundFilter'), formula: t('dashDefBarFormula'), unit: t('dashUnitItems') },
+    { name: t('dashPieTitle'), table: t('dashTableItems'), date: t('dashDateFound'), filter: t('dashDefFoundFilter'), formula: t('dashDefPieFormula'), unit: t('dashUnitItems') },
+    { name: t('dashLineTitleDay'), table: t('dashTableItems'), date: t('dashDateFoundReturned'), filter: t('dashDefLineFilter'), formula: t('dashDefLineFormula'), unit: t('dashUnitItems') },
+    { name: t('dashDemoHistory'), table: t('dashTableItems'), date: t('dashDateFound'), filter: t('dashDefDemoFilter'), formula: t('dashDefDemoFormula'), unit: t('dashUnitItems') },
   ]
 }

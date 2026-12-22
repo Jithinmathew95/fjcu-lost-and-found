@@ -13,6 +13,21 @@ const KIND_KEY = {
   item_returned: 'statusReturned',
 }
 
+const BODY_KEY = {
+  'A found item may match your lost report.': 'noteMatch',
+  'The item was marked returned.': 'noteReturned',
+  'The item you posted was marked returned.': 'notePostedReturned',
+  'Another claim was approved for this item.': 'noteOtherApproved',
+  'Your claim was approved. Book a pick-up time.': 'noteClaimApproved',
+  'Your claim was not approved.': 'noteClaimRejected',
+}
+
+function noteBody(body, t) {
+  if (BODY_KEY[body]) return t(BODY_KEY[body])
+  if (body?.startsWith('Pick-up booked for ')) return t('notePickupBooked').replace('{time}', body.slice(19))
+  return body
+}
+
 export default function Notifications() {
   const auth = useAuth()
   const { t } = useI18n()
@@ -20,7 +35,7 @@ export default function Notifications() {
   const [rows, setRows] = useState([])
 
   function load() {
-    supabase.from('notifications').select('id, kind, item_id, body, read_at, created_at').order('created_at', { ascending: false }).then(({ data }) => setRows(data || []))
+    supabase.from('notifications').select('id, kind, item_id, claim_id, body, read_at, created_at').order('created_at', { ascending: false }).then(({ data }) => setRows(data || []))
   }
 
   useEffect(() => {
@@ -45,8 +60,12 @@ export default function Notifications() {
       {rows.map((row) => (
         <article className="panel" key={row.id}>
           <p><strong>{t(KIND_KEY[row.kind] || row.kind)}</strong></p>
-          <p>{row.body}</p>
-          {row.item_id && <p><Link to={`/items/${row.item_id}`}>{t('foundItems')}</Link></p>}
+          <p>{noteBody(row.body, t)}</p>
+          {row.kind === 'claim_approved' ? (
+            <p><Link to={row.claim_id ? `/dashboard?book=${row.claim_id}` : '/dashboard'}>{t('bookNow')}</Link></p>
+          ) : row.item_id ? (
+            <p><Link to={`/items/${row.item_id}`}>{t('foundItems')}</Link></p>
+          ) : null}
           {!row.read_at && <button className="ghost" type="button" onClick={() => markRead(row.id)}>{t('markRead')}</button>}
         </article>
       ))}

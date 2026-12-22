@@ -228,19 +228,23 @@ export default function ItemsTable() {
                 {columns.office && <td>{localizedName(item.drop_off_points, lang)}</td>}
                 {columns.dateFound && <td>{item.happened_on || ''}</td>}
                 {columns.status && <td><StatusBadge status={item.status} /></td>}
-                <td className="row-actions">
-                  {item.status !== 'returned' && <button className="pill pill-approve" type="button" onClick={() => run(() => supabase.rpc('mark_returned', { p_item_id: item.id }).then(({ error: rpcError }) => { if (rpcError) throw rpcError }))}>{t('markReturned')}</button>}
-                  <button className="ghost" type="button" onClick={() => setEditing(item)}>{t('edit')}</button>
-                  {!item.archived_at && <button className="ghost" type="button" onClick={() => run(async () => {
-                    wrote(await supabase.from('items').update({ archived_at: new Date().toISOString() }).eq('id', item.id).select('id'))
-                  })}>{t('archive')}</button>}
-                  <button className="pill pill-reject" type="button" onClick={() => {
-                    if (!window.confirm(item.title)) return
-                    run(async () => {
-                      wrote(await supabase.from('items').delete().eq('id', item.id).select('id'))
-                      await removeItemPhoto(item.photo_path)
-                    })
-                  }}>{t('delete')}</button>
+                <td>
+                  <div className="item-actions">
+                    {item.status !== 'returned' && <button className="btn-approve" type="button" onClick={() => run(() => supabase.rpc('mark_returned', { p_item_id: item.id }).then(({ error: rpcError }) => { if (rpcError) throw rpcError }))}>{t('markReturned')}</button>}
+                    <button className="ghost" type="button" onClick={() => setEditing(item)}>{t('edit')}</button>
+                    {!item.archived_at && <button className="ghost" type="button" onClick={() => run(async () => {
+                      wrote(await supabase.from('items').update({ archived_at: new Date().toISOString() }).eq('id', item.id).select('id'))
+                    })}>{t('archive')}</button>}
+                    {auth.isAdmin && (
+                      <button className="btn-delete" type="button" onClick={() => {
+                        if (!window.confirm(item.title)) return
+                        run(async () => {
+                          wrote(await supabase.from('items').delete().eq('id', item.id).select('id'))
+                          await removeItemPhoto(item.photo_path)
+                        })
+                      }}>{t('delete')}</button>
+                    )}
+                  </div>
                 </td>
               </tr>
             ))}

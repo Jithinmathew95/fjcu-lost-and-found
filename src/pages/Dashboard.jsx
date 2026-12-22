@@ -1,18 +1,14 @@
 import { useEffect, useState } from 'react'
-import { Link, Navigate, useLocation } from 'react-router-dom'
+import { Link, Navigate, useLocation, useSearchParams } from 'react-router-dom'
 import ItemCard from '../components/ItemCard'
 import PageBand from '../components/PageBand'
+import PickupBooker from '../components/PickupBooker'
 import { SkeletonCards } from '../components/Skeleton'
 import { useAuth } from '../auth'
 import { useI18n } from '../i18n'
 import { supabase } from '../lib/supabase'
 import { ITEM_FIELDS } from '../lib/format'
 import { hidesPhoto, signedPhotoMap } from '../lib/photos'
-import { upcomingSlots } from '../lib/hours'
-import { formatHolidayWhen } from '../lib/holidays'
-import { slotOptions } from '../lib/officeHours'
-import { useHolidays } from '../holidayContext'
-import { HolidayFallback } from '../components/OfficeStatus'
 
 function stepIndex(status) {
   if (status === 'rejected') return -1
@@ -23,16 +19,16 @@ function stepIndex(status) {
 
 export default function Dashboard() {
   const auth = useAuth()
-  const { t, lang } = useI18n()
-  const holidays = useHolidays()
+  const { t } = useI18n()
   const location = useLocation()
+  const [params] = useSearchParams()
+  const bookId = params.get('book')
   const [found, setFound] = useState([])
   const [lost, setLost] = useState([])
   const [claims, setClaims] = useState([])
   const [photos, setPhotos] = useState({})
   const [matches, setMatches] = useState({})
   const [bookings, setBookings] = useState({})
-  const [slot, setSlot] = useState({})
   const [error, setError] = useState('')
   const [ready, setReady] = useState(false)
 
@@ -41,7 +37,7 @@ export default function Dashboard() {
       supabase.from('items').select(ITEM_FIELDS).eq('posted_by', userId).eq('kind', 'found').eq('is_demo', false).order('created_at', { ascending: false }),
       supabase.from('items').select(ITEM_FIELDS).eq('posted_by', userId).eq('kind', 'lost').eq('is_demo', false).order('created_at', { ascending: false }),
       supabase.from('claims').select(`id, status, created_at, review_note, items (${ITEM_FIELDS})`).eq('user_id', userId).order('created_at', { ascending: false }),
-      supabase.from('pickup_bookings').select('id, claim_id, starts_at').eq('user_id', userId),
+      supabase.from('pickup_bookings').select('id, claim_id, starts_at, office_id').eq('user_id', userId),
     ])
     const foundRows = foundResult.data || []
     const lostRows = lostResult.data || []
@@ -74,6 +70,11 @@ export default function Dashboard() {
     return () => { supabase.removeChannel(channel) }
   }, [auth.session])
 
+  useEffect(() => {
+    if (!ready || !bookId) return
+    document.getElementById(`book-${bookId}`)?.scrollIntoView({ block: 'start' })
+  }, [ready, bookId])
+
   if (auth.loading) {
     return (
       <>
@@ -82,33 +83,10 @@ export default function Dashboard() {
       </>
     )
   }
-  if (!auth.session) return <Navigate to="/login" replace state={{ next: location.pathname }} />
-
-  function bookingOptions(office) {
-    if (!office) return []
-    return upcomingSlots(office.hours_weekly, 7, {
-      ...slotOptions(office.name),
-      holidayOn: holidays.status === 'ok' ? holidays.holidayOn : () => null,
-      labelHoliday: (entry) => formatHolidayWhen(holidays.entry(entry.date, lang) || entry, lang),
-    })
-  }
-
-  async function book(claim) {
-    setError('')
-    const chosen = slot[claim.id]
-    if (!chosen || chosen.startsWith('closed:')) return
-    const { error: insertError } = await supabase.from('pickup_bookings').insert({
-      claim_id: claim.id,
-      item_id: claim.items.id,
-      office_id: claim.items.drop_off_id,
-      user_id: auth.session.user.id,
-      starts_at: chosen,
-    })
-    if (insertError) setError(insertError.message)
-    else load(auth.session.user.id)
-  }
+  if (!auth.session) return <Navigate to="/login" replace state={{ next: `${location.pathname}${location.search}` }} />
 
   const steps = ['submitted', 'underReview', 'approved', 'collected']
+  const approvedClaims = claims.filter((claim) => claim.status === 'approved' && claim.items && !claim.items.is_demo)
 
   function matchNote(item) {
     const count = (matches[item.id] || []).length
@@ -124,6 +102,12 @@ export default function Dashboard() {
         {error && <p className="error" role="alert">{error}</p>}
         {!ready ? <SkeletonCards count={4} /> : (
           <>
+            {approvedClaims.map((claim) => (
+              <article className={`pickup-highlight${String(claim.id) === bookId ? ' is-target' : ''}`} key={`book-${claim.id}`} id={`book-${claim.id}`}>
+                <h2>{t('claimedApprovedBook').replace('{item}', claim.items.title)}</h2>
+                <PickupBooker claim={claim} booking={bookings[claim.id]} onSaved={() => load(auth.session.user.id)} />
+              </article>
+            ))}
             <section className="dash-section">
               <h2>{t('myFound')} ({found.length})</h2>
               {found.length === 0 ? (
@@ -155,10 +139,6 @@ export default function Dashboard() {
                   {claims.map((claim) => {
                     if (!claim.items || claim.items.is_demo) return <p className="dash-empty" key={claim.id}>{t('noItems')}</p>
                     const current = stepIndex(claim.status)
-                    const options = claim.status === 'approved' && claim.items.drop_off_points && holidays.status !== 'loading'
-                      ? bookingOptions(claim.items.drop_off_points)
-                      : []
-                    const picked = options.find((option) => option.value === slot[claim.id])
                     return (
                       <ItemCard
                         key={claim.id}
@@ -173,23 +153,9 @@ export default function Dashboard() {
                               </div>
                             )}
                             {claim.review_note && <p className="muted">{claim.review_note}</p>}
-                            {claim.status === 'approved' && !bookings[claim.id] && (
-                              <div className="stack">
-                                {holidays.status === 'loading' ? <p>{t('checkingHours')}</p> : (
-                                  <label>{t('bookPickup')}
-                                    <select value={slot[claim.id] || ''} onChange={(event) => setSlot({ ...slot, [claim.id]: event.target.value })}>
-                                      <option value="">{t('chooseTime')}</option>
-                                      {options.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
-                                    </select>
-                                  </label>
-                                )}
-                                <HolidayFallback />
-                                {holidays.status !== 'loading' && options.length === 0 && <p className="empty">{t('noSlots')}</p>}
-                                {picked?.closed && <p className="warn-note">{t('closedOnHoliday').replace('{name}', picked.holidayName)}</p>}
-                                <button className="btn" type="button" disabled={!slot[claim.id] || picked?.closed} onClick={() => book(claim)}>{t('saveBooking')}</button>
-                              </div>
+                            {claim.status === 'approved' && (
+                              <p><a href={`#book-${claim.id}`}>{bookings[claim.id] ? t('bookedFor') : t('bookNow')}</a></p>
                             )}
-                            {bookings[claim.id] && <p>{t('bookedFor')} {new Date(bookings[claim.id].starts_at).toLocaleString()}</p>}
                           </>
                         )}
                       />

@@ -150,7 +150,7 @@ export default function Report() {
       navigate(`/items/${data.id}`)
     } catch (err) {
       await Promise.all(uploaded.map((path) => removeItemPhoto(path)))
-      setError(err.message || 'Could not post the item.')
+      setError(err.message || t('couldNotPost'))
       setSaving(false)
     }
   }

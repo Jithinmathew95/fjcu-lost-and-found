@@ -49,10 +49,10 @@ function NameRow({ row, extra = [], onSave }) {
   const [form, setForm] = useState(row)
   return (
     <form className="row-actions" onSubmit={(event) => { event.preventDefault(); onSave(form) }}>
-      <input value={form.name} onChange={(event) => setForm({ ...form, name: event.target.value })} />
-      <input value={form.name_zh} onChange={(event) => setForm({ ...form, name_zh: event.target.value })} />
+      <input aria-label={t('nameEn')} placeholder={t('nameEn')} value={form.name} onChange={(event) => setForm({ ...form, name: event.target.value })} />
+      <input aria-label={t('nameZh')} placeholder={t('nameZh')} value={form.name_zh} onChange={(event) => setForm({ ...form, name_zh: event.target.value })} />
       {extra.map((key) => (
-        <input key={key} aria-label={key} value={form[key] ?? ''} onChange={(event) => setForm({ ...form, [key]: event.target.value })} />
+        <input key={key} aria-label={t(key === 'hours_weekly' ? 'hoursWeekly' : key === 'name_zh' ? 'nameZh' : key)} placeholder={t(key === 'hours_weekly' ? 'hoursWeekly' : key)} value={form[key] ?? ''} onChange={(event) => setForm({ ...form, [key]: event.target.value })} />
       ))}
       <button className="ghost" type="submit">{t('save')}</button>
     </form>

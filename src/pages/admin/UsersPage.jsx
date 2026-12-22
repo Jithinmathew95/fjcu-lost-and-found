@@ -116,7 +116,7 @@ function UserRow({ user, offices, lang, labels, canEdit, onRole, onReject }) {
   return (
     <article className="panel">
       <h2>{user.name}</h2>
-      <p className="muted">{user.email} · {user.account_kind}</p>
+      <p className="muted">{user.email} · {user.account_kind === 'staff' ? t('staff') : t('student')}</p>
       {user.staff_application_status === 'pending' && <p>{t('pendingApplication')}</p>}
       <div className="row-actions">
         <select aria-label={t('status')} value={role} disabled={!canEdit} onChange={(event) => setRole(event.target.value)}>

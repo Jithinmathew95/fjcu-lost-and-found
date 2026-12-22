@@ -16,10 +16,12 @@ export default function PoliceNotices() {
   const [filters, setFilters] = useState([])
   const [hideCash, setHideCash] = useState(true)
   const [page, setPage] = useState(1)
+  const [slow, setSlow] = useState(false)
 
   function load() {
     setStatus('loading')
     setPayload(null)
+    setSlow(false)
     fetch('/api/police-notices')
       .then(async (response) => {
         const body = await response.json().catch(() => ({}))
@@ -31,6 +33,12 @@ export default function PoliceNotices() {
   }
 
   useEffect(load, [])
+
+  useEffect(() => {
+    if (status !== 'loading') return undefined
+    const timer = window.setTimeout(() => setSlow(true), 8000)
+    return () => window.clearTimeout(timer)
+  }, [status])
 
   const shown = useMemo(() => {
     const needle = query.trim().toLowerCase()
@@ -67,6 +75,7 @@ export default function PoliceNotices() {
           <div>
             <p role="status">{t('policeLoading')}</p>
             <SkeletonLines count={6} />
+            {slow && <p className="muted" role="status">{t('policeStillLoading')}</p>}
           </div>
         )}
         {status === 'error' && (
@@ -110,7 +119,7 @@ export default function PoliceNotices() {
                   aria-pressed={filters.includes(filter.id)}
                   onClick={() => toggle(filter.id)}
                 >
-                  {filter.label}
+                  {lang === 'zh' ? filter.zh : filter.en}
                 </button>
               ))}
             </div>

@@ -25,7 +25,7 @@ export default function Login() {
       await auth.signIn({ email: email.trim(), password })
       navigate(location.state?.next || '/')
     } catch (err) {
-      setError(err.message || 'Could not log in.')
+      setError(err.message || t('couldNotLogin'))
       setSaving(false)
     }
   }

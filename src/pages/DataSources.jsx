@@ -75,7 +75,7 @@ export default function DataSources() {
       sourceTime: t('noSourceTime'),
       fetched: holidays.fetchedAt ? taipeiStamp(holidays.fetchedAt, lang) : '—',
       status: holidays.status,
-      error: holidays.error,
+      error: holidays.status === 'error' ? t('holidayUnavailable') : '',
       onRefresh: () => holidays.refresh(),
     },
     {

@@ -34,6 +34,7 @@ import UsersPage from './pages/admin/UsersPage'
 import ActivityPage from './pages/admin/ActivityPage'
 import PoliceNotices from './pages/PoliceNotices'
 import DataSources from './pages/DataSources'
+import NotFound from './pages/NotFound'
 
 export default function App() {
   return (
@@ -77,6 +78,7 @@ export default function App() {
                 <Route path="users" element={<UsersPage />} />
                 <Route path="activity" element={<ActivityPage />} />
               </Route>
+              <Route path="*" element={<NotFound />} />
             </Route>
           </Routes>
         </BrowserRouter>

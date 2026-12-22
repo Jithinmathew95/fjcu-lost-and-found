@@ -2,12 +2,13 @@ import { useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import StatusBadge from '../../components/StatusBadge'
 import { useI18n } from '../../i18n'
+import { localizedName } from '../../lib/format'
 import { supabase } from '../../lib/supabase'
 import { hidesPhoto, signedPhotoMap } from '../../lib/photos'
 import { csvFilename, downloadCsv, formatTaipeiStamp } from '../../lib/csv'
 
 export default function ClaimsQueue() {
-  const { t } = useI18n()
+  const { t, lang } = useI18n()
   const [params] = useSearchParams()
   const pendingOld = params.get('alert') === 'pending2'
   const [claims, setClaims] = useState([])
@@ -21,7 +22,7 @@ export default function ClaimsQueue() {
   async function load() {
     const { data, error: loadError } = await supabase
       .from('claims')
-      .select('id, proof, status, user_id, created_at, reviewed_at, items(id, title, photo_path, categories(slug))')
+      .select('id, proof, status, user_id, created_at, reviewed_at, show_id_at_pickup, items(id, title, photo_path, categories(slug), drop_off_points(name, name_zh))')
       .order('created_at', { ascending: false })
     if (loadError) throw loadError
     const cutoff = Date.now() - 2 * 86400000
@@ -117,24 +118,36 @@ export default function ClaimsQueue() {
       </div>
       {shown.length === 0 && <p className="empty">{t('noItems')}</p>}
       {shown.map((claim) => (
-        <article className="panel" key={claim.id}>
-          <div className="item-title-row">
-            {photos[claim.items?.photo_path] && <img src={photos[claim.items.photo_path]} alt="" width="96" />}
-            <div>
-              <h2><Link to={`/items/${claim.items?.id}`}>{claim.items?.title}</Link></h2>
-              <p>{claim.claimantName}</p>
-              <p><StatusBadge status={claim.status} /></p>
-              <p>{claim.proof}</p>
+        <article className="claim-card" key={claim.id}>
+          <div className="claim-card-main">
+            {photos[claim.items?.photo_path] ? (
+              <img className="claim-photo" src={photos[claim.items.photo_path]} alt="" />
+            ) : (
+              <div className="claim-photo claim-photo-empty" aria-hidden="true" />
+            )}
+            <div className="claim-details">
+              <div className="item-title-row">
+                <h2><Link to={`/items/${claim.items?.id}`}>{claim.items?.title}</Link></h2>
+                <StatusBadge status={claim.status} />
+              </div>
+              <p>{t('office')}: {localizedName(claim.items?.drop_off_points, lang) || '—'}</p>
+              <p>{t('claimant')}: {claim.claimantName || '—'}</p>
+              <p>{t('claimedAt')}: {formatTaipeiStamp(claim.created_at)}</p>
+              <blockquote className="claim-proof">{claim.proof}</blockquote>
+              {claim.show_id_at_pickup && <p>{t('willShowId')}</p>}
             </div>
           </div>
           {claim.status === 'pending' && (
-            <>
-              <input placeholder={t('noteToStudent')} value={notes[claim.id] || ''} onChange={(event) => setNotes({ ...notes, [claim.id]: event.target.value })} />
-              <div className="row-actions">
-                <button className="pill pill-approve" type="button" onClick={() => act(claim.id, 'approve_claim')}>{t('approve')}</button>
-                <button className="pill pill-reject" type="button" onClick={() => act(claim.id, 'reject_claim')}>{t('reject')}</button>
+            <div className="claim-review">
+              <label className="field">
+                <span>{t('noteOptional')}</span>
+                <textarea rows={3} value={notes[claim.id] || ''} onChange={(event) => setNotes({ ...notes, [claim.id]: event.target.value })} />
+              </label>
+              <div className="claim-actions">
+                <button className="btn-approve" type="button" onClick={() => act(claim.id, 'approve_claim')}>{t('approve')}</button>
+                <button className="btn-reject" type="button" onClick={() => act(claim.id, 'reject_claim')}>{t('reject')}</button>
               </div>
-            </>
+            </div>
           )}
         </article>
       ))}

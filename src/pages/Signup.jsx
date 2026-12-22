@@ -57,7 +57,7 @@ export default function Signup() {
       })
       navigate(location.state?.next || '/')
     } catch (err) {
-      setError(err.code === 'password_mismatch' ? t('passwordMismatch') : (err.message || 'Could not sign up.'))
+      setError(err.code === 'password_mismatch' ? t('passwordMismatch') : (err.message || t('couldNotSignup')))
       setSaving(false)
     }
   }

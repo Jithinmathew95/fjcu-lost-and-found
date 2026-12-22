@@ -73,7 +73,7 @@ main { flex: 1; min-width: 0; }
 .menu-toggle { display: none; background: transparent; border: 1px solid var(--steel); color: var(--steel); border-radius: 999px; padding: 8px 14px; }
 
 .menu-bar { background: var(--steel); color: white; }
-.menu-inner { gap: 6px; min-height: 52px; flex-wrap: wrap; }
+.menu-inner { gap: 6px; min-height: 52px; flex-wrap: nowrap; }
 .menu-bar a, .menu-drop > span, .menu-drop > button, .lang-switch {
   color: white;
   text-decoration: none;
@@ -520,6 +520,57 @@ input[type="date"] { padding-right: 8px; }
 table { width: 100%; border-collapse: collapse; background: white; }
 th, td { text-align: left; padding: 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
 .row-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.claim-card, .pickup-highlight {
+  background: white;
+  border-radius: 16px;
+  padding: 16px;
+  box-shadow: var(--shadow);
+  margin: 0 0 16px;
+}
+.pickup-highlight { background: #fff8e8; border: 1px solid var(--gold); }
+.pickup-highlight.is-target { outline: 2px solid var(--gold-dark); }
+.claim-card-main { display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: 16px; align-items: start; }
+.claim-photo { width: 120px; height: 120px; object-fit: cover; border-radius: 12px; background: #e7e1d6; }
+.claim-photo-empty { display: block; }
+.claim-details { min-width: 0; }
+.claim-details h2 { margin-bottom: 8px; }
+.claim-details p { margin: 0 0 6px; }
+.claim-proof {
+  margin: 8px 0;
+  padding: 10px 12px;
+  background: var(--cream);
+  border-left: 3px solid var(--gold);
+  border-radius: 0 12px 12px 0;
+}
+.claim-review { display: grid; gap: 12px; margin-top: 16px; }
+.claim-review textarea {
+  width: 100%;
+  min-height: 84px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  resize: vertical;
+}
+.claim-actions { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+.btn-approve, .btn-reject, .btn-delete, .item-actions .ghost {
+  height: 48px;
+  min-height: 48px;
+  border-radius: 999px;
+  padding: 0 18px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.btn-approve { background: var(--teal); color: white; border: 0; }
+.btn-reject { background: white; color: var(--navy); border: 1px solid var(--navy); }
+.btn-delete { background: white; color: #9f1239; border: 1px solid #9f1239; }
+.item-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; max-width: 100%; }
+.claim-proof, .claim-details, td, .panel, .office-main { overflow-wrap: anywhere; }
+img, svg, canvas, video { max-width: 100%; }
+.pickup-booked { display: grid; gap: 12px; justify-items: start; }
+.office-toolbar .field input, .office-toolbar .field select, .archive-row .field input {
+  border-radius: 12px;
+  height: 48px;
+}
 .office-toolbar {
   display: flex;
   flex-wrap: wrap;
@@ -686,18 +737,17 @@ th, td { text-align: left; padding: 10px; border-bottom: 1px solid var(--line); 
   .police-grid { grid-template-columns: 1fr 1fr; }
 }
 
-@media (max-width: 1180px) {
-  .menu-end { margin-left: 0; width: 100%; justify-content: flex-end; }
-}
-
-@media (max-width: 800px) {
+@media (max-width: 1200px) {
   .menu-toggle { display: inline-block; }
   .menu-bar { display: none; }
   .menu-bar.open { display: block; }
-  .menu-inner { flex-direction: column; align-items: stretch; padding-top: 8px; padding-bottom: 12px; }
+  .menu-inner { flex-direction: column; align-items: stretch; flex-wrap: wrap; padding-top: 8px; padding-bottom: 12px; }
   .menu-end { margin-left: 0; width: 100%; justify-content: flex-start; flex-wrap: wrap; }
   .dropdown { position: static; box-shadow: none; background: rgba(255, 255, 255, 0.08); }
   .dropdown a, .dropdown button { color: white !important; }
+}
+
+@media (max-width: 800px) {
   .layout, .detail-top, .steps, .back-office { grid-template-columns: 1fr; }
   .related-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .brand strong { font-size: 1.25rem; }
@@ -710,4 +760,10 @@ th, td { text-align: left; padding: 10px; border-bottom: 1px solid var(--line); 
   .source-grid, .kpi-grid, .dash-charts { grid-template-columns: 1fr; }
   .section-head { align-items: flex-start; flex-direction: column; }
   .office-main { padding: 20px var(--page-pad) 36px; }
+  .claim-card-main { grid-template-columns: 1fr; }
+  .claim-photo { width: 100%; height: 180px; }
+  .office-toolbar .field, .archive-row .field { max-width: none; }
+  .side-nav { display: flex; flex-wrap: wrap; gap: 4px; padding: 12px; }
+  .side-nav a { padding: 8px 12px; }
+  .row-actions input, .row-actions select { max-width: 100%; }
 }
