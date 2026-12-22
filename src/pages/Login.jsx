@@ -13,6 +13,7 @@ export default function Login() {
   const [password, setPassword] = useState('')
   const [error, setError] = useState('')
   const [saving, setSaving] = useState(false)
+  const notice = location.state?.notice || ''
 
   if (!auth.loading && auth.session) return <Navigate to={location.state?.next || '/'} replace />
 
@@ -46,6 +47,8 @@ export default function Login() {
             onChange={(event) => setPassword(event.target.value)}
             autoComplete="current-password"
           />
+          <p className="auth-forgot"><Link to="/forgot-password">{t('forgotPassword')}</Link></p>
+          {notice && <p role="status">{notice}</p>}
           {error && <p className="error">{error}</p>}
           <button className="btn" type="submit" disabled={saving}>{t('login')}</button>
         </form>

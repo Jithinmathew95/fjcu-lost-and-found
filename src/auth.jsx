@@ -5,10 +5,21 @@ const AuthContext = createContext(null)
 
 const PROFILE_FIELDS = 'id, name, email, role, account_kind, desk_office_id, staff_application_status, staff_application_office_id'
 
+function recoveryLinkPresent() {
+  if (typeof window === 'undefined') return false
+  const hash = new URLSearchParams(window.location.hash.replace(/^#/, ''))
+  const query = new URLSearchParams(window.location.search)
+  if (hash.get('error') || query.get('error')) return false
+  return hash.get('type') === 'recovery'
+    || query.get('type') === 'recovery'
+    || (window.location.pathname === '/reset-password' && query.has('code'))
+}
+
 export function AuthProvider({ children }) {
   const [session, setSession] = useState(null)
   const [profile, setProfile] = useState(null)
   const [loading, setLoading] = useState(true)
+  const [passwordRecovery, setPasswordRecovery] = useState(() => recoveryLinkPresent())
 
   useEffect(() => {
     if (!supabase) {
@@ -23,8 +34,10 @@ export function AuthProvider({ children }) {
       setLoading(false)
     })
 
-    const { data: subscription } = supabase.auth.onAuthStateChange((_event, next) => {
+    const { data: subscription } = supabase.auth.onAuthStateChange((event, next) => {
       setSession(next)
+      if (event === 'PASSWORD_RECOVERY') setPasswordRecovery(true)
+      if (event === 'SIGNED_OUT') setPasswordRecovery(false)
     })
 
     return () => {
@@ -96,6 +109,7 @@ export function AuthProvider({ children }) {
     async function signOut() {
       const { error } = await supabase.auth.signOut()
       if (error) throw error
+      setPasswordRecovery(false)
     }
 
     async function refreshProfile() {
@@ -114,6 +128,7 @@ export function AuthProvider({ children }) {
       session,
       profile,
       loading,
+      passwordRecovery,
       configured: Boolean(supabase),
       isStaff,
       isAdmin,
@@ -124,7 +139,7 @@ export function AuthProvider({ children }) {
       signOut,
       refreshProfile,
     }
-  }, [session, profile, loading])
+  }, [session, profile, loading, passwordRecovery])
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
 }

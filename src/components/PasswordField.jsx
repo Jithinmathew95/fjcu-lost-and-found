@@ -71,7 +71,7 @@ function PasswordControl({ id, name, value, onChange, autoComplete, minLength, r
   )
 }
 
-export function PasswordField({ id, label, name, value, onChange, autoComplete, minLength, required = true }) {
+export function PasswordField({ id, label, name, value, onChange, autoComplete, minLength, required = true, hint }) {
   return (
     <label className="field" htmlFor={id}>
       <span>{label}</span>
@@ -84,6 +84,7 @@ export function PasswordField({ id, label, name, value, onChange, autoComplete, 
         minLength={minLength}
         required={required}
       />
+      {hint && <small className="hint">{hint}</small>}
     </label>
   )
 }

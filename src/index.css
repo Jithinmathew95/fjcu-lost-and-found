@@ -504,6 +504,8 @@ input[type="date"] { padding-right: 8px; }
 .suggestion strong { font-weight: 700; }
 .narrow { width: 100%; max-width: 480px; margin-left: auto; margin-right: auto; }
 .auth-alt { margin: 16px 0 0; text-align: center; }
+.auth-forgot { margin: -8px 0 0; }
+.auth-forgot a { color: var(--steel); font-weight: 700; }
 .error { color: #9f1239; }
 .empty { color: var(--muted); margin: 0; }
 .stepper { display: flex; gap: 8px; flex-wrap: wrap; margin: 8px 0; }
@@ -518,6 +520,48 @@ input[type="date"] { padding-right: 8px; }
 table { width: 100%; border-collapse: collapse; background: white; }
 th, td { text-align: left; padding: 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
 .row-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.office-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: flex-end;
+  margin: 0 0 16px;
+}
+.office-toolbar .field { flex: 1 1 160px; max-width: 240px; }
+.office-toolbar .toolbar-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: flex-end;
+}
+.office-toolbar .btn, .office-toolbar .ghost, .archive-row .ghost {
+  height: 48px;
+  min-height: 48px;
+}
+.archive-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: flex-end;
+  margin: 0 0 20px;
+}
+.archive-row .field { flex: 1 1 280px; max-width: 420px; }
+.archive-row .field input { width: 120px; }
+.columns-menu { position: relative; }
+.columns-panel {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 6px);
+  z-index: 5;
+  min-width: 180px;
+  padding: 12px;
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  box-shadow: var(--shadow);
+  display: grid;
+  gap: 8px;
+}
 .chart-card { background: white; border-radius: 16px; padding: 12px; margin: 12px 0; }
 .faq details { background: white; border-radius: 16px; padding: 14px 16px; margin: 8px 0; box-shadow: var(--shadow); }
 .faq summary { list-style: none; display: flex; justify-content: space-between; align-items: center; gap: 12px; cursor: pointer; font-weight: 700; }

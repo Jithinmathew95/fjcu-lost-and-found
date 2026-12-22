@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
+import StatusBadge from '../../components/StatusBadge'
 import { useI18n } from '../../i18n'
 import { supabase } from '../../lib/supabase'
 import { hidesPhoto, signedPhotoMap } from '../../lib/photos'
+import { csvFilename, downloadCsv, formatTaipeiStamp } from '../../lib/csv'
 
 export default function ClaimsQueue() {
   const { t } = useI18n()
@@ -12,12 +14,18 @@ export default function ClaimsQueue() {
   const [photos, setPhotos] = useState({})
   const [notes, setNotes] = useState({})
   const [error, setError] = useState('')
+  const [q, setQ] = useState('')
+  const [status, setStatus] = useState('pending')
+  const [sort, setSort] = useState('newest')
 
   async function load() {
-    const { data, error: loadError } = await supabase.from('claims').select('id, proof, status, user_id, created_at, items(id, title, photo_path, categories(slug)), profiles!claims_user_id_fkey(name)').eq('status', 'pending').order('created_at')
+    const { data, error: loadError } = await supabase
+      .from('claims')
+      .select('id, proof, status, user_id, created_at, reviewed_at, items(id, title, photo_path, categories(slug)), profiles!claims_user_id_fkey(name)')
+      .order('created_at', { ascending: false })
     if (loadError) throw loadError
     const cutoff = Date.now() - 2 * 86400000
-    const rows = (data || []).filter((claim) => !pendingOld || Date.parse(claim.created_at) < cutoff)
+    const rows = (data || []).filter((claim) => !pendingOld || (claim.status === 'pending' && Date.parse(claim.created_at) < cutoff))
     setClaims(rows)
     const paths = rows.filter((claim) => claim.items && !hidesPhoto(claim.items)).map((claim) => claim.items.photo_path)
     setPhotos(await signedPhotoMap(paths))
@@ -29,6 +37,18 @@ export default function ClaimsQueue() {
     return () => { supabase.removeChannel(channel) }
   }, [pendingOld])
 
+  const shown = claims.filter((claim) => {
+    if (status !== 'all' && claim.status !== status) return false
+    const needle = q.trim().toLowerCase()
+    if (!needle) return true
+    const title = claim.items?.title || ''
+    const name = claim.profiles?.name || ''
+    return title.toLowerCase().includes(needle) || name.toLowerCase().includes(needle)
+  }).sort((a, b) => {
+    const diff = Date.parse(a.created_at) - Date.parse(b.created_at)
+    return sort === 'oldest' ? diff : -diff
+  })
+
   async function act(id, name) {
     setError('')
     const { error: rpcError } = await supabase.rpc(name, { p_claim_id: id, p_note: notes[id] || null })
@@ -36,27 +56,78 @@ export default function ClaimsQueue() {
     else load()
   }
 
+  function exportCsv() {
+    const statusLabel = {
+      pending: t('statusPending'),
+      approved: t('approved'),
+      rejected: t('statusRejected'),
+      collected: t('collected'),
+    }
+    downloadCsv(
+      csvFilename('claims'),
+      [t('csvItem'), t('claimant'), t('status'), t('claimedAt'), t('reviewedAt')],
+      shown.map((claim) => [
+        claim.items?.title || '',
+        claim.profiles?.name || '',
+        statusLabel[claim.status] || claim.status,
+        formatTaipeiStamp(claim.created_at),
+        formatTaipeiStamp(claim.reviewed_at),
+      ]),
+    )
+  }
+
   return (
     <div>
       <h1>{t('claimsQueue')}</h1>
       {pendingOld && <p className="muted">{t('dashAlertClaims')}</p>}
       {error && <p className="error">{error}</p>}
-      {claims.length === 0 && <p className="empty">{t('noItems')}</p>}
-      {claims.map((claim) => (
+      <div className="office-toolbar">
+        <label className="field">
+          <span>{t('searchLabel')}</span>
+          <input placeholder={t('searchClaims')} value={q} onChange={(event) => setQ(event.target.value)} />
+        </label>
+        <label className="field">
+          <span>{t('status')}</span>
+          <select value={status} onChange={(event) => setStatus(event.target.value)}>
+            <option value="pending">{t('statusPending')}</option>
+            <option value="approved">{t('approved')}</option>
+            <option value="rejected">{t('statusRejected')}</option>
+            <option value="collected">{t('collected')}</option>
+            <option value="all">{t('claimAll')}</option>
+          </select>
+        </label>
+        <label className="field">
+          <span>{t('sort')}</span>
+          <select value={sort} onChange={(event) => setSort(event.target.value)}>
+            <option value="newest">{t('newest')}</option>
+            <option value="oldest">{t('oldest')}</option>
+          </select>
+        </label>
+        <div className="toolbar-actions">
+          <button className="ghost" type="button" onClick={exportCsv}>{t('exportCsv')}</button>
+        </div>
+      </div>
+      {shown.length === 0 && <p className="empty">{t('noItems')}</p>}
+      {shown.map((claim) => (
         <article className="panel" key={claim.id}>
           <div className="item-title-row">
             {photos[claim.items?.photo_path] && <img src={photos[claim.items.photo_path]} alt="" width="96" />}
             <div>
               <h2><Link to={`/items/${claim.items?.id}`}>{claim.items?.title}</Link></h2>
               <p>{claim.profiles?.name}</p>
+              <p><StatusBadge status={claim.status} /></p>
               <p>{claim.proof}</p>
             </div>
           </div>
-          <input placeholder={t('noteToStudent')} value={notes[claim.id] || ''} onChange={(event) => setNotes({ ...notes, [claim.id]: event.target.value })} />
-          <div className="row-actions">
-            <button className="pill pill-approve" type="button" onClick={() => act(claim.id, 'approve_claim')}>{t('approve')}</button>
-            <button className="pill pill-reject" type="button" onClick={() => act(claim.id, 'reject_claim')}>{t('reject')}</button>
-          </div>
+          {claim.status === 'pending' && (
+            <>
+              <input placeholder={t('noteToStudent')} value={notes[claim.id] || ''} onChange={(event) => setNotes({ ...notes, [claim.id]: event.target.value })} />
+              <div className="row-actions">
+                <button className="pill pill-approve" type="button" onClick={() => act(claim.id, 'approve_claim')}>{t('approve')}</button>
+                <button className="pill pill-reject" type="button" onClick={() => act(claim.id, 'reject_claim')}>{t('reject')}</button>
+              </div>
+            </>
+          )}
         </article>
       ))}
     </div>

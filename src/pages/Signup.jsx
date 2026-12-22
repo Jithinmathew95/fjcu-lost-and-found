@@ -3,7 +3,7 @@ import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../auth'
 import { useI18n } from '../i18n'
 import { ConfirmPasswordField, PasswordField } from '../components/PasswordField'
-import { passwordsMatch } from '../lib/password'
+import { MIN_PASSWORD_LENGTH, passwordsMatch } from '../lib/password'
 import { supabase } from '../lib/supabase'
 import { localizedName } from '../lib/format'
 
@@ -82,13 +82,15 @@ export default function Signup() {
             value={password}
             onChange={(event) => setPassword(event.target.value)}
             autoComplete="new-password"
-            minLength={6}
+            minLength={MIN_PASSWORD_LENGTH}
+            hint={t('passwordRule')}
           />
           <ConfirmPasswordField
             id="signup-confirm"
             password={password}
             value={confirm}
             onChange={(event) => setConfirm(event.target.value)}
+            minLength={MIN_PASSWORD_LENGTH}
           />
           <label className="field">
             <span>{t('accountKind')}</span>

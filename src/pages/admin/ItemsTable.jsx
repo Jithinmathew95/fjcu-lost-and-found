@@ -8,6 +8,20 @@ import { supabase } from '../../lib/supabase'
 import { ITEM_FIELDS, localizedName, todayInputValue } from '../../lib/format'
 import { taipeiDay } from '../../lib/hours'
 import { removeItemPhoto } from '../../lib/photos'
+import { csvFilename, downloadCsv, formatTaipeiStamp } from '../../lib/csv'
+
+const COLUMN_KEY = 'fjcu-items-columns'
+const DEFAULT_COLUMNS = { place: true, office: true, dateFound: true, status: true }
+
+function readColumns() {
+  try {
+    const raw = localStorage.getItem(COLUMN_KEY)
+    if (!raw) return DEFAULT_COLUMNS
+    return { ...DEFAULT_COLUMNS, ...JSON.parse(raw) }
+  } catch {
+    return DEFAULT_COLUMNS
+  }
+}
 
 export default function ItemsTable() {
   const auth = useAuth()
@@ -20,6 +34,9 @@ export default function ItemsTable() {
   const [q, setQ] = useState('')
   const [status, setStatus] = useState('')
   const [demoFilter, setDemoFilter] = useState('all')
+  const [sort, setSort] = useState('newest')
+  const [columns, setColumns] = useState(readColumns)
+  const [columnsOpen, setColumnsOpen] = useState(false)
   const openOld = params.get('alert') === 'open30'
   const [editing, setEditing] = useState(null)
   const [days, setDays] = useState(30)
@@ -53,7 +70,44 @@ export default function ItemsTable() {
       if (item.kind !== 'found' || item.status !== 'open' || item.archived_at || !(item.happened_on < cutoff)) return false
     }
     return true
+  }).sort((a, b) => {
+    if (sort === 'oldest') return Date.parse(a.created_at) - Date.parse(b.created_at)
+    if (sort === 'title') return (a.title || '').localeCompare(b.title || '', lang === 'zh' ? 'zh-Hant' : 'en')
+    if (sort === 'dateFound') return String(b.happened_on || '').localeCompare(String(a.happened_on || ''))
+    return Date.parse(b.created_at) - Date.parse(a.created_at)
   })
+
+  function setColumn(key, value) {
+    setColumns((current) => {
+      const next = { ...current, [key]: value }
+      try {
+        localStorage.setItem(COLUMN_KEY, JSON.stringify(next))
+      } catch {
+        /* private mode or blocked storage */
+      }
+      return next
+    })
+  }
+
+  function exportCsv() {
+    downloadCsv(
+      csvFilename('items'),
+      [t('csvTitle'), t('kind'), t('category'), t('place'), t('office'), t('dateFound'), t('status'), t('posted'), t('returned'), t('archived'), t('demoTag')],
+      shown.map((item) => [
+        item.title || '',
+        item.kind === 'lost' ? t('kindLost') : t('kindFound'),
+        localizedName(item.categories, lang),
+        localizedName(item.places, lang),
+        localizedName(item.drop_off_points, lang),
+        item.happened_on || '',
+        item.status === 'open' ? t('statusOpen') : item.status === 'claimed' ? t('statusClaimed') : t('statusReturned'),
+        formatTaipeiStamp(item.created_at),
+        formatTaipeiStamp(item.returned_at),
+        formatTaipeiStamp(item.archived_at),
+        item.is_demo ? t('yes') : t('no'),
+      ]),
+    )
+  }
 
   useEffect(() => {
     if (!notice && !error) return
@@ -87,45 +141,93 @@ export default function ItemsTable() {
         {notice && <p className="saved-note" role="status">{notice}</p>}
         {error && <p className="error" role="alert">{error}</p>}
       </div>
-      <div className="row-actions">
-        <input placeholder={t('search')} value={q} onChange={(event) => setQ(event.target.value)} />
-        <select aria-label={t('status')} value={status} onChange={(event) => setStatus(event.target.value)}>
-          <option value="">{t('any')}</option>
-          <option value="open">{t('statusOpen')}</option>
-          <option value="claimed">{t('statusClaimed')}</option>
-          <option value="returned">{t('statusReturned')}</option>
-        </select>
-        <select aria-label={t('demoFilter')} value={demoFilter} onChange={(event) => setDemoFilter(event.target.value)}>
-          <option value="all">{t('demoAll')}</option>
-          <option value="real">{t('demoReal')}</option>
-          <option value="demo">{t('demoOnly')}</option>
-        </select>
+      <div className="office-toolbar">
+        <label className="field">
+          <span>{t('searchLabel')}</span>
+          <input placeholder={t('search')} value={q} onChange={(event) => setQ(event.target.value)} />
+        </label>
+        <label className="field">
+          <span>{t('status')}</span>
+          <select value={status} onChange={(event) => setStatus(event.target.value)}>
+            <option value="">{t('any')}</option>
+            <option value="open">{t('statusOpen')}</option>
+            <option value="claimed">{t('statusClaimed')}</option>
+            <option value="returned">{t('statusReturned')}</option>
+          </select>
+        </label>
+        <label className="field">
+          <span>{t('demoFilter')}</span>
+          <select value={demoFilter} onChange={(event) => setDemoFilter(event.target.value)}>
+            <option value="all">{t('demoAll')}</option>
+            <option value="real">{t('demoReal')}</option>
+            <option value="demo">{t('demoOnly')}</option>
+          </select>
+        </label>
+        <label className="field">
+          <span>{t('sort')}</span>
+          <select value={sort} onChange={(event) => setSort(event.target.value)}>
+            <option value="newest">{t('newest')}</option>
+            <option value="oldest">{t('oldest')}</option>
+            <option value="title">{t('titleAz')}</option>
+            <option value="dateFound">{t('sortDateFound')}</option>
+          </select>
+        </label>
+        <div className="toolbar-actions">
+          <div className="columns-menu">
+            <button className="ghost" type="button" aria-expanded={columnsOpen} onClick={() => setColumnsOpen((open) => !open)}>{t('columns')}</button>
+            {columnsOpen && (
+              <div className="columns-panel">
+                {[['place', 'place'], ['office', 'office'], ['dateFound', 'dateFound'], ['status', 'status']].map(([key, label]) => (
+                  <label className="check" key={key}>
+                    <input type="checkbox" checked={columns[key]} onChange={(event) => setColumn(key, event.target.checked)} />
+                    <span>{t(label)}</span>
+                  </label>
+                ))}
+              </div>
+            )}
+          </div>
+          <button className="ghost" type="button" onClick={exportCsv}>{t('exportCsv')}</button>
+        </div>
       </div>
       {auth.isAdmin && (
-        <form className="row-actions" onSubmit={(event) => {
+        <form className="archive-row" onSubmit={(event) => {
           event.preventDefault()
           run(async () => {
             const { error: rpcError } = await supabase.rpc('archive_unclaimed', { p_days: Number(days) })
             if (rpcError) throw rpcError
           })
         }}>
-          <label>{t('bulkArchive')}<input type="number" min="1" value={days} onChange={(event) => setDays(event.target.value)} /></label>
+          <label className="field">
+            <span>{t('bulkArchive')}</span>
+            <input type="number" min="1" value={days} onChange={(event) => setDays(event.target.value)} />
+          </label>
           <button className="ghost" type="submit">{t('archive')}</button>
         </form>
       )}
       <div className="table-wrap">
         <table>
-          <thead><tr><th>{t('itemName')}</th><th>{t('place')}</th><th>{t('status')}</th><th></th></tr></thead>
+          <thead>
+            <tr>
+              <th>{t('itemName')}</th>
+              {columns.place && <th>{t('place')}</th>}
+              {columns.office && <th>{t('office')}</th>}
+              {columns.dateFound && <th>{t('dateFound')}</th>}
+              {columns.status && <th>{t('status')}</th>}
+              <th></th>
+            </tr>
+          </thead>
           <tbody>
             {shown.map((item) => (
               <tr key={item.id}>
                 <td>
                   {item.is_demo ? <span>{item.title}</span> : <Link to={`/items/${item.id}`}>{item.title}</Link>}
                   {item.is_demo && <span className="demo-tag">{t('demoTag')}</span>}
-                  {item.archived_at ? ' · archived' : ''}
+                  {item.archived_at ? ` · ${t('archived')}` : ''}
                 </td>
-                <td>{localizedName(item.places, lang)}</td>
-                <td><StatusBadge status={item.status} /></td>
+                {columns.place && <td>{localizedName(item.places, lang)}</td>}
+                {columns.office && <td>{localizedName(item.drop_off_points, lang)}</td>}
+                {columns.dateFound && <td>{item.happened_on || ''}</td>}
+                {columns.status && <td><StatusBadge status={item.status} /></td>}
                 <td className="row-actions">
                   {item.status !== 'returned' && <button className="pill pill-approve" type="button" onClick={() => run(() => supabase.rpc('mark_returned', { p_item_id: item.id }).then(({ error: rpcError }) => { if (rpcError) throw rpcError }))}>{t('markReturned')}</button>}
                   <button className="ghost" type="button" onClick={() => setEditing(item)}>{t('edit')}</button>

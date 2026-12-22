@@ -19,6 +19,8 @@ const PAGE_TITLES = {
   '/data-sources': 'dataSources',
   '/login': 'login',
   '/signup': 'signup',
+  '/forgot-password': 'forgotPassword',
+  '/reset-password': 'resetPassword',
   '/report': 'report',
   '/dashboard': 'dashboard',
   '/profile': 'profile',
