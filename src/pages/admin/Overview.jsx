@@ -241,8 +241,21 @@ export default function Overview() {
               {statuses.length === 0 ? <p className="empty">{t('dashNoItems')}</p> : (
                 <ResponsiveContainer width="100%" height={280}>
                   <PieChart>
-                    <Pie data={statuses} dataKey="count" nameKey="label" outerRadius={90} label={pieLabel}>
-                      {statuses.map((row) => <Cell key={row.status} fill={PIE_COLORS[row.status]} />)}
+                    <Pie
+                      data={statuses}
+                      dataKey="count"
+                      nameKey="label"
+                      outerRadius={90}
+                      label={pieLabel}
+                      stroke={statuses.length === 1 ? 'none' : '#fff'}
+                    >
+                      {statuses.map((row) => (
+                        <Cell
+                          key={row.status}
+                          fill={PIE_COLORS[row.status]}
+                          stroke={statuses.length === 1 ? 'none' : '#fff'}
+                        />
+                      ))}
                     </Pie>
                     <Tooltip formatter={(value, name) => [value, name]} />
                     <Legend />
