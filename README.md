@@ -51,7 +51,7 @@ A new account is a Member. Checking the desk box on sign-up only files a pending
 
 ## Permission matrix
 
-This matrix follows the database: row-level security policies and the checks inside RPC functions. The UI is listed after it, where the two differ.
+This matrix follows the database: row-level security policies and the checks inside RPC functions. Opening Notices, Lists, or Users is the back-office page rule. The UI is listed after it, where the two differ.
 
 | Action | Guest | Member | Desk staff | Admin | Super admin |
 |---|---|---|---|---|---|
@@ -67,7 +67,9 @@ This matrix follows the database: row-level security policies and the checks ins
 | Read a claimant’s display name on a managed claim | No | No | Own office | Yes | Yes |
 | Approve or reject a pending claim | No | No | Own office | Yes | Yes |
 | Mark an item returned | No | No | Own office | Yes | Yes |
-| Edit or delete an item | No | No | Own office | Yes | Yes |
+| Edit an item | No | No | Own office | Yes | Yes |
+| Delete another person’s item | No | No | No | Yes | Yes |
+| Open Notices, Lists, or Users | No | No | No | Yes | Yes |
 | Book or change a pick-up for an approved claim | No | Own claim | Own claim | Own claim | Own claim |
 | Read pick-up bookings | No | Own bookings | Own bookings and own office | All | All |
 | Read and mark own notifications | No | Yes | Yes | Yes | Yes |
@@ -84,13 +86,11 @@ This matrix follows the database: row-level security policies and the checks ins
 
 ## Where the UI and the database disagree
 
-- The back-office menu hides Notices, Lists, and Users from desk staff. Typing those URLs still opens the pages. The database then blocks notice and list writes, and a desk account can read only its own profile.
 - The Users page is in the admin menu, and an admin can read every profile. Only the super admin can change a role, reject an application, or see the Export CSV button. An admin could still read the same names and emails through the API.
 - Desk intake locks the office field to the desk’s own office. `items_insert` only checks that the poster is the signed-in user and the status is open, so a desk account could insert an item for another office through the API.
 - The Items table filters desk staff to their own office. `items_read` also lets desk staff read campus-wide public items. The table hides those extra rows.
 - The public item page hides every demo item, including for staff. Desk staff and admins can still read those rows in the database, and the back-office Items table shows them.
-- The activity log asks for the actor’s profile name. Desk staff cannot read other profiles, so the name shows as a dash even though the activity row itself is visible.
-- A desk account that deletes an item posted by someone else can delete the item row. Storage deletion is limited to the uploader’s folder or an admin, so the photo file may remain.
+- Desk staff cannot read other profiles, so the activity log shows “Staff member” when the actor’s name is hidden.
 
 ## Tech stack
 
@@ -182,3 +182,4 @@ Guests do not need an account.
 - Police notices are in Chinese only.
 - Military Training Office hours are an estimate.
 - The management dashboard history includes the demo items.
+- Admins can see user emails in the Users list; only the super admin can export them.
