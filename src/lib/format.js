@@ -76,7 +76,7 @@ export function matchReason(item, other, t) {
 
 export const ITEM_FIELDS = `
   id, kind, title, happened_on, photo_path, status, posted_by, created_at,
-  latitude, longitude, archived_at, returned_at,
+  latitude, longitude, archived_at, returned_at, is_demo,
   category_id, place_id, drop_off_id,
   categories (id, name, name_zh, slug),
   places (id, name, name_zh, latitude, longitude),

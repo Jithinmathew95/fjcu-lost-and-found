@@ -13,8 +13,8 @@ import { supabase } from '../../lib/supabase'
 
 const PIE_COLORS = {
   open: '#3e5870',
-  claimed: '#c4622d',
   returned: '#1a9b8a',
+  claimed: '#c6a35a',
   archived: '#8d8a85',
 }
 
@@ -49,6 +49,22 @@ function showNumber(value, suffix = '') {
   return `${value}${suffix}`
 }
 
+function formatChartDate(iso, bucket, lang) {
+  const [, month, day] = String(iso).slice(0, 10).split('-').map(Number)
+  if (lang === 'zh') {
+    const text = `${month}月${day}日`
+    return bucket === 'week' ? `${text}當週` : text
+  }
+  const monthName = new Date(2000, month - 1, day).toLocaleDateString('en-GB', { month: 'short' })
+  const text = `${day} ${monthName}`
+  return bucket === 'week' ? `Week of ${text}` : text
+}
+
+function pieLabel({ percent, value }) {
+  if (!value) return null
+  return `${Math.round(percent * 100)}%`
+}
+
 export default function Overview() {
   const auth = useAuth()
   const { t, lang } = useI18n()
@@ -56,6 +72,7 @@ export default function Overview() {
   const initial = presetRange('30', today)
   const [start, setStart] = useState(initial.start)
   const [end, setEnd] = useState(initial.end)
+  const [preset, setPreset] = useState('30')
   const [officeId, setOfficeId] = useState('')
   const [offices, setOffices] = useState([])
   const [summary, setSummary] = useState(null)
@@ -115,18 +132,35 @@ export default function Overview() {
     name: lang === 'zh' ? row.name_zh : row.name,
     count: row.count,
   }))
-  const statuses = (summary?.by_status || []).map((row) => ({
-    ...row,
-    label: t(`dashStatus_${row.status}`),
+  const statuses = (summary?.by_status || [])
+    .filter((row) => row.count > 0)
+    .map((row) => ({
+      ...row,
+      label: t(`dashStatus_${row.status}`),
+    }))
+  const series = (summary?.series || []).map((point) => ({
+    ...point,
+    label: formatChartDate(point.date, summary.bucket, lang),
   }))
-  const series = summary?.series || []
   const seriesHasData = series.some((point) => point.found || point.returned)
   const kpis = summary?.kpis
+  const barHeight = Math.max(280, categories.length * 36 + 48)
 
   function applyPreset(id) {
     const next = presetRange(id, taipeiDay())
     setStart(next.start)
     setEnd(next.end)
+    setPreset(id)
+  }
+
+  function changeStart(value) {
+    setStart(value)
+    setPreset('')
+  }
+
+  function changeEnd(value) {
+    setEnd(value)
+    setPreset('')
   }
 
   return (
@@ -142,17 +176,24 @@ export default function Overview() {
       <div className="dash-controls">
         <label className="field">
           <span>{t('dashStart')}</span>
-          <input type="date" value={start} onChange={(event) => setStart(event.target.value)} />
+          <input type="date" value={start} onChange={(event) => changeStart(event.target.value)} />
         </label>
         <label className="field">
           <span>{t('dashEnd')}</span>
-          <input type="date" value={end} onChange={(event) => setEnd(event.target.value)} />
+          <input type="date" value={end} onChange={(event) => changeEnd(event.target.value)} />
         </label>
         <div className="dash-presets">
-          <button className="ghost" type="button" onClick={() => applyPreset('7')}>{t('dashLast7')}</button>
-          <button className="ghost" type="button" onClick={() => applyPreset('30')}>{t('dashLast30')}</button>
-          <button className="ghost" type="button" onClick={() => applyPreset('semester')}>{t('dashSemester')}</button>
-          <button className="ghost" type="button" onClick={() => applyPreset('year')}>{t('dashLast12')}</button>
+          {[['7', 'dashLast7'], ['30', 'dashLast30'], ['semester', 'dashSemester'], ['year', 'dashLast12']].map(([id, key]) => (
+            <button
+              key={id}
+              className={preset === id ? 'ghost is-selected' : 'ghost'}
+              type="button"
+              aria-pressed={preset === id}
+              onClick={() => applyPreset(id)}
+            >
+              {t(key)}
+            </button>
+          ))}
         </div>
         {desk ? (
           <p className="dash-office">{t('dashOffice')}: {deskOffice ? localizedName(deskOffice, lang) : '—'}</p>
@@ -176,7 +217,7 @@ export default function Overview() {
           <div className="kpi-grid">
             <Kpi title={t('dashFound')} value={showNumber(kpis.found_items)} how={t('dashFoundHow')} />
             <Kpi title={t('dashReturnRate')} value={showNumber(kpis.return_rate, '%')} how={t('dashReturnRateHow')} />
-            <Kpi title={t('dashAvgDays')} value={showNumber(kpis.avg_days_to_return)} how={t('dashAvgDaysHow')} />
+            <Kpi title={t('dashAvgDays')} value={kpis.avg_days_to_return == null ? '—' : `${kpis.avg_days_to_return} ${t('dashUnitDays')}`} how={t('dashAvgDaysHow')} />
             <Kpi title={t('dashPending')} value={showNumber(kpis.pending_claims)} how={t('dashPendingHow')} />
           </div>
 
@@ -184,12 +225,12 @@ export default function Overview() {
             <article className="chart-card">
               <h2>{t('dashBarTitle')}</h2>
               {categories.length === 0 ? <p className="empty">{t('dashNoItems')}</p> : (
-                <ResponsiveContainer width="100%" height={280}>
-                  <BarChart data={categories}>
+                <ResponsiveContainer width="100%" height={barHeight}>
+                  <BarChart data={categories} layout="vertical" margin={{ top: 8, right: 16, left: 8, bottom: 8 }}>
                     <CartesianGrid stroke="#e3ddd4" />
-                    <XAxis dataKey="name" label={{ value: t('dashAxisCategory'), position: 'insideBottom', offset: -2 }} />
-                    <YAxis allowDecimals={false} label={{ value: t('dashAxisItems'), angle: -90, position: 'insideLeft' }} />
-                    <Tooltip />
+                    <XAxis type="number" allowDecimals={false} />
+                    <YAxis type="category" dataKey="name" width={132} interval={0} />
+                    <Tooltip formatter={(value) => [value, t('dashFound')]} />
                     <Bar dataKey="count" name={t('dashFound')} fill="#3e5870" />
                   </BarChart>
                 </ResponsiveContainer>
@@ -197,13 +238,13 @@ export default function Overview() {
             </article>
             <article className="chart-card">
               <h2>{t('dashPieTitle')}</h2>
-              {kpis.found_items === 0 ? <p className="empty">{t('dashNoItems')}</p> : (
+              {statuses.length === 0 ? <p className="empty">{t('dashNoItems')}</p> : (
                 <ResponsiveContainer width="100%" height={280}>
                   <PieChart>
-                    <Pie data={statuses} dataKey="count" nameKey="label" outerRadius={90} label>
+                    <Pie data={statuses} dataKey="count" nameKey="label" outerRadius={90} label={pieLabel}>
                       {statuses.map((row) => <Cell key={row.status} fill={PIE_COLORS[row.status]} />)}
                     </Pie>
-                    <Tooltip />
+                    <Tooltip formatter={(value, name) => [value, name]} />
                     <Legend />
                   </PieChart>
                 </ResponsiveContainer>
@@ -215,26 +256,29 @@ export default function Overview() {
                 <ResponsiveContainer width="100%" height={280}>
                   <LineChart data={series}>
                     <CartesianGrid stroke="#e3ddd4" />
-                    <XAxis dataKey="date" label={{ value: summary.bucket === 'week' ? t('dashAxisWeek') : t('dashAxisDay'), position: 'insideBottom', offset: -2 }} />
+                    <XAxis dataKey="label" interval="preserveStartEnd" minTickGap={24} />
                     <YAxis allowDecimals={false} label={{ value: t('dashAxisItems'), angle: -90, position: 'insideLeft' }} />
-                    <Tooltip />
+                    <Tooltip formatter={(value, name) => [value, name]} />
                     <Legend />
-                    <Line type="monotone" dataKey="found" name={t('dashFound')} stroke="#3e5870" strokeWidth={2} dot={false} />
-                    <Line type="monotone" dataKey="returned" name={t('statusReturned')} stroke="#1a9b8a" strokeWidth={2} dot={false} />
+                    <Line type="linear" dataKey="found" name={t('dashFound')} stroke="#3e5870" strokeWidth={2} dot={{ r: 3 }} />
+                    <Line type="linear" dataKey="returned" name={t('statusReturned')} stroke="#1a9b8a" strokeWidth={2} dot={{ r: 3 }} />
                   </LineChart>
                 </ResponsiveContainer>
               )}
             </article>
           </div>
 
-          <div className="alert-grid">
-            <Alert to="/admin/claims" count={summary.alerts.pending_claims_over_2_days} label={t('dashAlertClaims')} />
-            <Alert to="/admin/items" count={summary.alerts.open_over_30_days} label={t('dashAlertOpen')} />
-            <Alert to="/admin/pickups" count={summary.alerts.pickups_today} label={t('dashAlertPickups')} />
-            {summary.alerts.staff_applications != null && (
-              <Alert to="/admin/users" count={summary.alerts.staff_applications} label={t('dashAlertApps')} />
-            )}
-          </div>
+          <section className="dash-attention">
+            <h2>{t('dashNeedsAttention')}</h2>
+            <div className="alert-grid">
+              <Alert to="/admin/claims?alert=pending2" count={summary.alerts.pending_claims_over_2_days} label={t('dashAlertClaims')} />
+              <Alert to="/admin/items?alert=open30" count={summary.alerts.open_over_30_days} label={t('dashAlertOpen')} />
+              <Alert to="/admin/pickups" count={summary.alerts.pickups_today} label={t('dashAlertPickups')} />
+              {summary.alerts.staff_applications != null && (
+                <Alert to="/admin/users?alert=applications" count={summary.alerts.staff_applications} label={t('dashAlertApps')} />
+              )}
+            </div>
+          </section>
         </>
       )}
 
@@ -288,8 +332,16 @@ function Kpi({ title, value, how }) {
 }
 
 function Alert({ to, count, label }) {
+  if (!count) {
+    return (
+      <div className="alert-card is-zero">
+        <strong>{count}</strong>
+        <span>{label}</span>
+      </div>
+    )
+  }
   return (
-    <Link className={count ? 'alert-card' : 'alert-card is-zero'} to={to}>
+    <Link className="alert-card" to={to}>
       <strong>{count}</strong>
       <span>{label}</span>
     </Link>
@@ -305,5 +357,6 @@ function definitionRows(t) {
     { name: t('dashBarTitle'), table: 'items, categories', date: 'happened_on', filter: t('dashDefFoundFilter'), formula: t('dashDefBarFormula'), unit: t('dashUnitItems') },
     { name: t('dashPieTitle'), table: 'items', date: 'happened_on', filter: t('dashDefFoundFilter'), formula: t('dashDefPieFormula'), unit: t('dashUnitItems') },
     { name: t('dashLineTitleDay'), table: 'items', date: 'happened_on, returned_at', filter: t('dashDefLineFilter'), formula: t('dashDefLineFormula'), unit: t('dashUnitItems') },
+    { name: t('dashDemoHistory'), table: 'items', date: 'happened_on', filter: t('dashDefDemoFilter'), formula: t('dashDefDemoFormula'), unit: t('dashUnitItems') },
   ]
 }

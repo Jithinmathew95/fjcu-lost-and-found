@@ -1,20 +1,23 @@
 import { useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { useI18n } from '../../i18n'
 import { supabase } from '../../lib/supabase'
 import { hidesPhoto, signedPhotoMap } from '../../lib/photos'
 
 export default function ClaimsQueue() {
   const { t } = useI18n()
+  const [params] = useSearchParams()
+  const pendingOld = params.get('alert') === 'pending2'
   const [claims, setClaims] = useState([])
   const [photos, setPhotos] = useState({})
   const [notes, setNotes] = useState({})
   const [error, setError] = useState('')
 
   async function load() {
-    const { data, error: loadError } = await supabase.from('claims').select('id, proof, status, user_id, items(id, title, photo_path, categories(slug)), profiles!claims_user_id_fkey(name)').eq('status', 'pending').order('created_at')
+    const { data, error: loadError } = await supabase.from('claims').select('id, proof, status, user_id, created_at, items(id, title, photo_path, categories(slug)), profiles!claims_user_id_fkey(name)').eq('status', 'pending').order('created_at')
     if (loadError) throw loadError
-    const rows = data || []
+    const cutoff = Date.now() - 2 * 86400000
+    const rows = (data || []).filter((claim) => !pendingOld || Date.parse(claim.created_at) < cutoff)
     setClaims(rows)
     const paths = rows.filter((claim) => claim.items && !hidesPhoto(claim.items)).map((claim) => claim.items.photo_path)
     setPhotos(await signedPhotoMap(paths))
@@ -24,7 +27,7 @@ export default function ClaimsQueue() {
     load().catch((err) => setError(err.message))
     const channel = supabase.channel('claim-queue').on('postgres_changes', { event: '*', schema: 'public', table: 'claims' }, () => load()).subscribe()
     return () => { supabase.removeChannel(channel) }
-  }, [])
+  }, [pendingOld])
 
   async function act(id, name) {
     setError('')
@@ -36,6 +39,7 @@ export default function ClaimsQueue() {
   return (
     <div>
       <h1>{t('claimsQueue')}</h1>
+      {pendingOld && <p className="muted">{t('dashAlertClaims')}</p>}
       {error && <p className="error">{error}</p>}
       {claims.length === 0 && <p className="empty">{t('noItems')}</p>}
       {claims.map((claim) => (

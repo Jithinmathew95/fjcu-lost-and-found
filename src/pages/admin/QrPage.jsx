@@ -15,7 +15,7 @@ export default function QrPage() {
 
   useEffect(() => {
     let officeQuery = supabase.from('drop_off_points').select('id, name, name_zh').order('sort_order')
-    let itemQuery = supabase.from('items').select('id, title, drop_off_id').eq('kind', 'found').order('created_at', { ascending: false }).limit(40)
+    let itemQuery = supabase.from('items').select('id, title, drop_off_id').eq('kind', 'found').eq('is_demo', false).order('created_at', { ascending: false }).limit(40)
     if (auth.profile?.role === 'desk') {
       officeQuery = officeQuery.eq('id', auth.profile.desk_office_id)
       itemQuery = itemQuery.eq('drop_off_id', auth.profile.desk_office_id)

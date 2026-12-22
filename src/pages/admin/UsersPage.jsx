@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { useAuth } from '../../auth'
 import { useI18n } from '../../i18n'
 import { supabase } from '../../lib/supabase'
@@ -9,6 +10,8 @@ const ROLES = ['member', 'desk', 'admin', 'super_admin']
 export default function UsersPage() {
   const auth = useAuth()
   const { t, lang } = useI18n()
+  const [params] = useSearchParams()
+  const applicationsOnly = params.get('alert') === 'applications'
   const [users, setUsers] = useState([])
   const [offices, setOffices] = useState([])
   const [error, setError] = useState('')
@@ -36,9 +39,10 @@ export default function UsersPage() {
   return (
     <div>
       <h1>{t('users')}</h1>
+      {applicationsOnly && <p className="muted">{t('dashAlertApps')}</p>}
       {!auth.isSuper && <p>{t('noAccess')}</p>}
       {error && <p className="error">{error}</p>}
-      {users.map((user) => (
+      {users.filter((user) => !applicationsOnly || user.staff_application_status === 'pending').map((user) => (
         <UserRow key={user.id} user={user} offices={offices} lang={lang} labels={labels} canEdit={auth.isSuper} onRole={setRole} onReject={async () => {
           const { error: rpcError } = await supabase.rpc('reject_desk_application', { p_user_id: user.id })
           if (rpcError) setError(rpcError.message)

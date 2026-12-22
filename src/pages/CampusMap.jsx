@@ -20,7 +20,7 @@ export default function CampusMap() {
     if (!supabase) return undefined
     let active = true
     async function load() {
-      const { data } = await supabase.from('items').select('id, title, status, latitude, longitude, places (name, latitude, longitude)').eq('kind', 'found').eq('status', 'open')
+      const { data } = await supabase.from('items').select('id, title, status, latitude, longitude, places (name, latitude, longitude)').eq('kind', 'found').eq('status', 'open').eq('is_demo', false)
       if (!active) return
       setMarkers((data || []).flatMap((item) => {
         const lat = item.latitude || (item.places?.name === 'Other' ? null : item.places?.latitude)

@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import StatusBadge from '../../components/StatusBadge'
 import { useAuth } from '../../auth'
 import { useI18n } from '../../i18n'
 import { supabase } from '../../lib/supabase'
 import { ITEM_FIELDS, localizedName, todayInputValue } from '../../lib/format'
+import { taipeiDay } from '../../lib/hours'
 import { removeItemPhoto } from '../../lib/photos'
 
 export default function ItemsTable() {
@@ -15,8 +16,11 @@ export default function ItemsTable() {
   const [categories, setCategories] = useState([])
   const [places, setPlaces] = useState([])
   const [offices, setOffices] = useState([])
+  const [params] = useSearchParams()
   const [q, setQ] = useState('')
   const [status, setStatus] = useState('')
+  const [demoFilter, setDemoFilter] = useState('all')
+  const openOld = params.get('alert') === 'open30'
   const [editing, setEditing] = useState(null)
   const [days, setDays] = useState(30)
   const [error, setError] = useState('')
@@ -42,6 +46,12 @@ export default function ItemsTable() {
   const shown = items.filter((item) => {
     if (q && !item.title.toLowerCase().includes(q.toLowerCase())) return false
     if (status && item.status !== status) return false
+    if (demoFilter === 'real' && item.is_demo) return false
+    if (demoFilter === 'demo' && !item.is_demo) return false
+    if (openOld) {
+      const cutoff = taipeiDay(new Date(Date.parse(`${taipeiDay()}T00:00:00+08:00`) - 30 * 86400000))
+      if (item.kind !== 'found' || item.status !== 'open' || item.archived_at || !(item.happened_on < cutoff)) return false
+    }
     return true
   })
 
@@ -72,6 +82,7 @@ export default function ItemsTable() {
   return (
     <div>
       <h1>{t('items')}</h1>
+      {openOld && <p className="muted">{t('dashAlertOpen')}</p>}
       <div ref={noticeRef}>
         {notice && <p className="saved-note" role="status">{notice}</p>}
         {error && <p className="error" role="alert">{error}</p>}
@@ -83,6 +94,11 @@ export default function ItemsTable() {
           <option value="open">{t('statusOpen')}</option>
           <option value="claimed">{t('statusClaimed')}</option>
           <option value="returned">{t('statusReturned')}</option>
+        </select>
+        <select aria-label={t('demoFilter')} value={demoFilter} onChange={(event) => setDemoFilter(event.target.value)}>
+          <option value="all">{t('demoAll')}</option>
+          <option value="real">{t('demoReal')}</option>
+          <option value="demo">{t('demoOnly')}</option>
         </select>
       </div>
       {auth.isAdmin && (
@@ -103,7 +119,11 @@ export default function ItemsTable() {
           <tbody>
             {shown.map((item) => (
               <tr key={item.id}>
-                <td><Link to={`/items/${item.id}`}>{item.title}</Link>{item.archived_at ? ' · archived' : ''}</td>
+                <td>
+                  {item.is_demo ? <span>{item.title}</span> : <Link to={`/items/${item.id}`}>{item.title}</Link>}
+                  {item.is_demo && <span className="demo-tag">{t('demoTag')}</span>}
+                  {item.archived_at ? ' · archived' : ''}
+                </td>
                 <td>{localizedName(item.places, lang)}</td>
                 <td><StatusBadge status={item.status} /></td>
                 <td className="row-actions">

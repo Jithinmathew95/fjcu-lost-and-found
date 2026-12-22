@@ -27,3 +27,11 @@ The browser never downloads the police file. `/api/police-notices` fetches it on
 | OpenStreetMap | Campus map and item location maps | https://tile.openstreetmap.org/{z}/{x}/{y}.png | No | When a map is shown | The provider does not publish one |
 
 `/data-sources` shows the same facts, plus the last fetch time and status.
+
+## Demo history
+
+The management dashboard includes fictional found items dated 1 Sep – 8 Nov 2026. Public pages leave those rows out. To remove them later, run this in the Supabase SQL Editor. Do not run it until the demo rows should be deleted.
+
+```sql
+delete from public.items where is_demo;
+```

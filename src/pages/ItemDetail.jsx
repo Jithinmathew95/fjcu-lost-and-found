@@ -48,28 +48,29 @@ export default function ItemDetail() {
     async function load() {
       const { data } = await supabase.from('items').select(ITEM_FIELDS).eq('id', id).maybeSingle()
       if (!alive) return
-      setItem(data)
+      const itemRow = data && !data.is_demo ? data : null
+      setItem(itemRow)
       setLoading(false)
-      if (!data) return
-      const { data: extra } = await supabase.from('item_photos').select('photo_path, sort_order').eq('item_id', data.id).order('sort_order')
+      if (!itemRow) return
+      const { data: extra } = await supabase.from('item_photos').select('photo_path, sort_order').eq('item_id', itemRow.id).order('sort_order')
       const paths = (extra || []).map((row) => row.photo_path)
-      const all = paths.length ? paths : [data.photo_path].filter(Boolean)
-      const visible = hidesPhoto(data) ? [] : all
-      const map = await signedPhotoMap(visible)
+      const all = paths.length ? paths : [itemRow.photo_path].filter(Boolean)
+      const photoPaths = hidesPhoto(itemRow) ? [] : all
+      const map = await signedPhotoMap(photoPaths)
       if (!alive) return
-      setPhotos(visible.map((path) => map[path]).filter(Boolean))
-      const { data: ids } = await supabase.rpc('matching_item_ids', { p_item_id: data.id })
+      setPhotos(photoPaths.map((path) => map[path]).filter(Boolean))
+      const { data: ids } = await supabase.rpc('matching_item_ids', { p_item_id: itemRow.id })
       const matchIds = (ids || []).map((row) => (typeof row === 'object' ? row.matching_item_ids : row)).filter(Boolean)
       let matchRows = []
       if (matchIds.length) {
-        const { data: matched } = await supabase.from('items').select(ITEM_FIELDS).in('id', matchIds)
+        const { data: matched } = await supabase.from('items').select(ITEM_FIELDS).in('id', matchIds).eq('is_demo', false)
         matchRows = matched || []
       }
       if (!alive) return
       setMatches(matchRows)
       setMatchPhotos(await signedPhotoMap(matchRows.filter((row) => !hidesPhoto(row)).map((row) => row.photo_path)))
       const skip = new Set(matchIds.map(Number))
-      const { data: more } = await supabase.from('items').select(ITEM_FIELDS).eq('category_id', data.category_id).neq('id', data.id).limit(16)
+      const { data: more } = await supabase.from('items').select(ITEM_FIELDS).eq('category_id', itemRow.category_id).eq('is_demo', false).neq('id', itemRow.id).limit(16)
       const rows = (more || []).filter((row) => !skip.has(Number(row.id))).slice(0, 8)
       if (!alive) return
       setSimilar(rows)

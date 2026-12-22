@@ -27,10 +27,11 @@ export default function Claim() {
     let active = true
     supabase.from('items').select(ITEM_FIELDS).eq('id', id).maybeSingle().then(async ({ data }) => {
       if (!active) return
-      setItem(data)
-      if (data && !hidesPhoto(data) && data.photo_path) {
-        const map = await signedPhotoMap([data.photo_path])
-        if (active) setPhotoUrl(map[data.photo_path] || '')
+      const visible = data && !data.is_demo ? data : null
+      setItem(visible)
+      if (visible && !hidesPhoto(visible) && visible.photo_path) {
+        const map = await signedPhotoMap([visible.photo_path])
+        if (active) setPhotoUrl(map[visible.photo_path] || '')
       }
       setLoading(false)
     })

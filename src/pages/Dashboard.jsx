@@ -38,8 +38,8 @@ export default function Dashboard() {
 
   async function load(userId) {
     const [foundResult, lostResult, claimResult, bookingResult] = await Promise.all([
-      supabase.from('items').select(ITEM_FIELDS).eq('posted_by', userId).eq('kind', 'found').order('created_at', { ascending: false }),
-      supabase.from('items').select(ITEM_FIELDS).eq('posted_by', userId).eq('kind', 'lost').order('created_at', { ascending: false }),
+      supabase.from('items').select(ITEM_FIELDS).eq('posted_by', userId).eq('kind', 'found').eq('is_demo', false).order('created_at', { ascending: false }),
+      supabase.from('items').select(ITEM_FIELDS).eq('posted_by', userId).eq('kind', 'lost').eq('is_demo', false).order('created_at', { ascending: false }),
       supabase.from('claims').select(`id, status, created_at, review_note, items (${ITEM_FIELDS})`).eq('user_id', userId).order('created_at', { ascending: false }),
       supabase.from('pickup_bookings').select('id, claim_id, starts_at').eq('user_id', userId),
     ])
@@ -48,7 +48,7 @@ export default function Dashboard() {
     const claimRows = claimResult.data || []
     const bookingMap = {}
     for (const row of bookingResult.data || []) bookingMap[row.claim_id] = row
-    const claimItems = claimRows.map((claim) => claim.items).filter(Boolean)
+    const claimItems = claimRows.map((claim) => claim.items).filter((item) => item && !item.is_demo)
     const paths = [...foundRows, ...lostRows, ...claimItems].filter((item) => !hidesPhoto(item)).map((item) => item.photo_path)
     const matchMap = {}
     await Promise.all(lostRows.map(async (item) => {
@@ -153,7 +153,7 @@ export default function Dashboard() {
               ) : (
                 <div className="found-grid">
                   {claims.map((claim) => {
-                    if (!claim.items) return <p className="dash-empty" key={claim.id}>{t('noItems')}</p>
+                    if (!claim.items || claim.items.is_demo) return <p className="dash-empty" key={claim.id}>{t('noItems')}</p>
                     const current = stepIndex(claim.status)
                     const options = claim.status === 'approved' && claim.items.drop_off_points && holidays.status !== 'loading'
                       ? bookingOptions(claim.items.drop_off_points)

@@ -605,6 +605,22 @@ th, td { text-align: left; padding: 10px; border-bottom: 1px solid var(--line); 
 .dash-links a { color: var(--steel); font-weight: 700; }
 .dash-controls { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; align-items: end; }
 .dash-presets { grid-column: 1 / -1; }
+.dash-presets .ghost.is-selected {
+  background: var(--steel);
+  border-color: var(--steel);
+  color: white;
+}
+.dash-attention h2 { margin: 0; }
+.demo-tag {
+  display: inline-block;
+  margin-left: 8px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: #e6e2dc;
+  color: #5d6874;
+  font-size: 0.75rem;
+  font-weight: 700;
+}
 .dash-office { margin: 0; font-weight: 700; }
 .kpi-grid, .alert-grid, .dash-charts { display: grid; gap: 12px; }
 .kpi-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
