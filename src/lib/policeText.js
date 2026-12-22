@@ -36,11 +36,12 @@ export function shortStation(station, precinctLabel) {
 }
 
 export function isCashOnly(text) {
-  const items = noticeItemText(text)
+  const items = displayNoticeText(text)
   if (!/幣|鈔|現金|元/.test(items)) return false
   const rest = items
     .replace(CASH, '')
     .replace(CASH_WORDS, '')
+    .replace(/若干/g, '')
     .replace(/[0-9０-９.,，、。；;：:\s顆張枚個份元]/g, '')
   return rest.length === 0
 }
