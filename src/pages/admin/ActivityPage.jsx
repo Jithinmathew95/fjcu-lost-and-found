@@ -25,6 +25,11 @@ function activitySummary(summary, t) {
   if (summary.startsWith('Deleted ')) return t('activityDeleted').replace('{title}', summary.slice(8))
   const bulk = summary.match(/^Archived (\d+) unclaimed items older than (\d+) days$/)
   if (bulk) return t('activityBulkArchive').replace('{n}', bulk[1]).replace('{days}', bulk[2])
+  const closed = summary.match(/^Closed a lost report \((found_it|no_longer_needed)\): (.+)$/)
+  if (closed) {
+    const reason = closed[1] === 'found_it' ? t('foundIt') : t('noLongerNeeded')
+    return t('activityClosedLost').replace('{reason}', reason).replace('{title}', closed[2])
+  }
   if (summary.startsWith('Archived ')) return t('activityArchived').replace('{title}', summary.slice(9))
   if (summary.startsWith('Edited a ') && summary.endsWith(' row')) {
     return t('activityEditedList').replace('{name}', summary.slice(9, -4))

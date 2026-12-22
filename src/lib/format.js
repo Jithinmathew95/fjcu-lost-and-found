@@ -33,6 +33,16 @@ export function formatFullDate(iso, lang = 'en') {
   return new Date(year, month - 1, day).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })
 }
 
+export function formatTaipeiDate(iso, lang = 'en') {
+  if (!iso) return ''
+  return new Intl.DateTimeFormat(lang === 'zh' ? 'zh-TW' : 'en-GB', {
+    timeZone: 'Asia/Taipei',
+    year: 'numeric',
+    month: lang === 'zh' ? 'numeric' : 'long',
+    day: 'numeric',
+  }).format(new Date(iso))
+}
+
 export function localizedName(row, lang) {
   if (!row) return ''
   if (lang === 'zh' && row.name_zh) return row.name_zh
@@ -74,9 +84,15 @@ export function matchReason(item, other, t) {
   return `${t('sameCategory')} · ${distance} · ${when}`
 }
 
+export function closeReasonLabel(reason, t) {
+  if (reason === 'found_it') return t('foundIt')
+  if (reason === 'no_longer_needed') return t('noLongerNeeded')
+  return ''
+}
+
 export const ITEM_FIELDS = `
   id, kind, title, happened_on, photo_path, status, posted_by, created_at,
-  latitude, longitude, archived_at, returned_at, is_demo,
+  latitude, longitude, archived_at, returned_at, close_reason, is_demo,
   category_id, place_id, drop_off_id,
   categories (id, name, name_zh, slug),
   places (id, name, name_zh, latitude, longitude),

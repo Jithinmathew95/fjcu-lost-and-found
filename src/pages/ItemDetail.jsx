@@ -7,8 +7,9 @@ import CategoryIcon from '../components/CategoryIcon'
 import { useAuth } from '../auth'
 import { useI18n } from '../i18n'
 import { supabase } from '../lib/supabase'
-import { ITEM_FIELDS, formatWhen, localizedName, matchReason } from '../lib/format'
+import { ITEM_FIELDS, closeReasonLabel, formatTaipeiDate, formatWhen, localizedName, matchReason } from '../lib/format'
 import { hidesPhoto, signedPhotoMap } from '../lib/photos'
+import CloseLostReport from '../components/CloseLostReport'
 import PickupBooker from '../components/PickupBooker'
 import { HolidayFallback, HoursBadge, NextDayOff } from '../components/OfficeStatus'
 import { localizedBuilding, localizedHours, localizedNote } from '../lib/campusText'
@@ -31,6 +32,7 @@ export default function ItemDetail() {
   const [tick, setTick] = useState(0)
   const [myClaim, setMyClaim] = useState(null)
   const [myBooking, setMyBooking] = useState(null)
+  const [closedNotice, setClosedNotice] = useState('')
   usePageTitle(item?.title || '')
 
   useEffect(() => {
@@ -77,7 +79,7 @@ export default function ItemDetail() {
       setMatches(matchRows)
       setMatchPhotos(await signedPhotoMap(matchRows.filter((row) => !hidesPhoto(row)).map((row) => row.photo_path)))
       const skip = new Set(matchIds.map(Number))
-      const { data: more } = await supabase.from('items').select(ITEM_FIELDS).eq('category_id', itemRow.category_id).eq('is_demo', false).neq('id', itemRow.id).limit(16)
+      const { data: more } = await supabase.from('items').select(ITEM_FIELDS).eq('category_id', itemRow.category_id).eq('is_demo', false).is('archived_at', null).neq('id', itemRow.id).limit(16)
       const rows = (more || []).filter((row) => !skip.has(Number(row.id))).slice(0, 8)
       if (!alive) return
       setSimilar(rows)
@@ -117,6 +119,8 @@ export default function ItemDetail() {
       ? { id: 'place', lat: place.latitude, lng: place.longitude, label: localizedName(place, lang) }
       : null
   const canClaim = item.kind === 'found' && item.status === 'open' && item.posted_by !== auth.session?.user?.id
+  const canClose = item.kind === 'lost' && !item.archived_at && item.posted_by === auth.session?.user?.id
+  const closedReason = closeReasonLabel(item.close_reason, t)
   const held = item.drop_off_points
 
   async function share() {
@@ -203,6 +207,22 @@ export default function ItemDetail() {
           )}
           {canClaim && (
             <Link className="btn" to={auth.session ? `/items/${item.id}/claim` : '/login'} state={{ next: `/items/${item.id}/claim` }}>{t('claim')}</Link>
+          )}
+          {closedNotice && <p className="saved-note" role="status">{closedNotice}</p>}
+          {item.kind === 'lost' && item.archived_at && item.posted_by === auth.session?.user?.id && (
+            <p className="muted">
+              {t('closedOn').replace('{date}', formatTaipeiDate(item.archived_at, lang))}
+              {closedReason ? ` · ${closedReason}` : ''}
+            </p>
+          )}
+          {canClose && (
+            <CloseLostReport
+              itemId={item.id}
+              onClosed={() => {
+                setClosedNotice(t('reportClosed'))
+                setTick((value) => value + 1)
+              }}
+            />
           )}
           <button className="ghost" type="button" onClick={share}>{copied ? t('copied') : t('share')}</button>
         </div>

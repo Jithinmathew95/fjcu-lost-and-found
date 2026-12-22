@@ -61,6 +61,7 @@ This matrix follows the database: row-level security policies and the checks ins
 | See ID-card photos | No | No | Own office | Yes | Yes |
 | Sign up, log in, reset a password | Yes | Yes | Yes | Yes | Yes |
 | Post a found item or lost report | No | Yes | Yes | Yes | Yes |
+| Close own lost report | No | Yes (own only) | Yes (own only) | Yes (own only) | Yes (own only) |
 | Claim an open found item that is not yours and not demo | No | Yes | Yes | Yes | Yes |
 | Read claims | No | Own claims | Own claims and claims for own office | All | All |
 | Read another person’s profile, including email | No | No | No | Yes | Yes |
@@ -108,7 +109,7 @@ This matrix follows the database: row-level security policies and the checks ins
 |---|---|
 | `profiles` | Name, email, role, account type, desk office, and desk application |
 | `categories`, `places`, `drop_off_points` | Item categories, campus places, and pick-up offices with weekly hours |
-| `items` | Found items and lost reports, including status, office, photos, archive and return times, and `is_demo` |
+| `items` | Found items and lost reports, including status, office, photos, archive and return times, close reason, and `is_demo` |
 | `item_photos` | Extra photos for an item, up to 3 |
 | `claims` | Claim proof, status, and review note |
 | `pickup_bookings` | Pick-up time for an approved claim |

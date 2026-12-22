@@ -45,6 +45,7 @@ export default function Board({ kind }) {
       .select(ITEM_FIELDS, { count: 'exact' })
       .eq('kind', kind)
       .eq('is_demo', false)
+      .is('archived_at', null)
       .order('created_at', { ascending: params.get('sort') === 'oldest' })
       .range((page - 1) * PAGE_SIZE, page * PAGE_SIZE - 1)
     const q = params.get('q')

@@ -40,8 +40,8 @@ export default function Home() {
       supabase.from('categories').select('id, name, name_zh, slug').order('sort_order'),
       supabase.from('drop_off_points').select('id, name, name_zh, building, hours, hours_weekly, phone').order('sort_order'),
       supabase.from('notices').select('id, title_en, title_zh, body_en, body_zh, created_at').eq('published', true).order('created_at', { ascending: false }).limit(3),
-      supabase.from('items').select(ITEM_FIELDS).eq('kind', 'found').eq('is_demo', false).order('created_at', { ascending: false }).limit(8),
-      supabase.from('items').select('category_id').eq('status', 'open').eq('is_demo', false),
+      supabase.from('items').select(ITEM_FIELDS).eq('kind', 'found').eq('is_demo', false).is('archived_at', null).order('created_at', { ascending: false }).limit(8),
+      supabase.from('items').select('category_id').eq('status', 'open').eq('is_demo', false).is('archived_at', null),
     ]).then(async ([statsRes, categoryRes, officeRes, noticeRes, itemRes, countRes]) => {
       if (!active) return
       const rows = itemRes.data || []

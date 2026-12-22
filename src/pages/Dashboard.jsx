@@ -2,12 +2,13 @@ import { useEffect, useState } from 'react'
 import { Link, Navigate, useLocation, useSearchParams } from 'react-router-dom'
 import ItemCard from '../components/ItemCard'
 import PageBand from '../components/PageBand'
+import CloseLostReport from '../components/CloseLostReport'
 import PickupBooker from '../components/PickupBooker'
 import { SkeletonCards } from '../components/Skeleton'
 import { useAuth } from '../auth'
 import { useI18n } from '../i18n'
 import { supabase } from '../lib/supabase'
-import { ITEM_FIELDS } from '../lib/format'
+import { ITEM_FIELDS, closeReasonLabel, formatTaipeiDate } from '../lib/format'
 import { hidesPhoto, signedPhotoMap } from '../lib/photos'
 
 function stepIndex(status) {
@@ -19,7 +20,7 @@ function stepIndex(status) {
 
 export default function Dashboard() {
   const auth = useAuth()
-  const { t } = useI18n()
+  const { t, lang } = useI18n()
   const location = useLocation()
   const [params] = useSearchParams()
   const bookId = params.get('book')
@@ -30,6 +31,7 @@ export default function Dashboard() {
   const [matches, setMatches] = useState({})
   const [bookings, setBookings] = useState({})
   const [error, setError] = useState('')
+  const [notice, setNotice] = useState('')
   const [ready, setReady] = useState(false)
 
   async function load(userId) {
@@ -47,7 +49,7 @@ export default function Dashboard() {
     const claimItems = claimRows.map((claim) => claim.items).filter((item) => item && !item.is_demo)
     const paths = [...foundRows, ...lostRows, ...claimItems].filter((item) => !hidesPhoto(item)).map((item) => item.photo_path)
     const matchMap = {}
-    await Promise.all(lostRows.map(async (item) => {
+    await Promise.all(lostRows.filter((item) => !item.archived_at).map(async (item) => {
       const { data } = await supabase.rpc('matching_item_ids', { p_item_id: item.id })
       matchMap[item.id] = (data || []).map((row) => (typeof row === 'object' ? row.matching_item_ids : row)).filter(Boolean)
     }))
@@ -87,6 +89,8 @@ export default function Dashboard() {
 
   const steps = ['submitted', 'underReview', 'approved', 'collected']
   const approvedClaims = claims.filter((claim) => claim.status === 'approved' && claim.items && !claim.items.is_demo)
+  const openLost = lost.filter((item) => !item.archived_at)
+  const closedLost = lost.filter((item) => item.archived_at)
 
   function matchNote(item) {
     const count = (matches[item.id] || []).length
@@ -100,6 +104,7 @@ export default function Dashboard() {
       <PageBand title={t('dashboard')} intro={t('dashboardIntro')} />
       <div className="wrap section">
         {error && <p className="error" role="alert">{error}</p>}
+        {notice && <p className="saved-note" role="status">{notice}</p>}
         {!ready ? <SkeletonCards count={4} /> : (
           <>
             {approvedClaims.map((claim) => (
@@ -119,14 +124,53 @@ export default function Dashboard() {
               )}
             </section>
             <section className="dash-section">
-              <h2>{t('myLost')} ({lost.length})</h2>
-              {lost.length === 0 ? (
+              <h2>{t('myLost')} ({openLost.length})</h2>
+              {openLost.length === 0 ? (
                 <p className="dash-empty">{t('emptyLost')} <Link to="/report?kind=lost">{t('emptyLostLink')}</Link></p>
               ) : (
                 <div className="found-grid">
-                  {lost.map((item) => (
-                    <ItemCard key={item.id} item={item} photoUrl={photos[item.photo_path]} note={matchNote(item)} />
+                  {openLost.map((item) => (
+                    <ItemCard
+                      key={item.id}
+                      item={item}
+                      photoUrl={photos[item.photo_path]}
+                      note={matchNote(item)}
+                      footer={(
+                        <CloseLostReport
+                          itemId={item.id}
+                          onClosed={() => {
+                            setNotice(t('reportClosed'))
+                            load(auth.session.user.id)
+                          }}
+                        />
+                      )}
+                    />
                   ))}
+                </div>
+              )}
+            </section>
+            <section className="dash-section">
+              <h2>{t('closedReports')} ({closedLost.length})</h2>
+              {closedLost.length === 0 ? (
+                <p className="dash-empty">{t('emptyClosed')}</p>
+              ) : (
+                <div className="found-grid">
+                  {closedLost.map((item) => {
+                    const reason = closeReasonLabel(item.close_reason, t)
+                    return (
+                      <ItemCard
+                        key={item.id}
+                        item={item}
+                        photoUrl={photos[item.photo_path]}
+                        footer={(
+                          <p className="muted">
+                            {t('closedOn').replace('{date}', formatTaipeiDate(item.archived_at, lang))}
+                            {reason ? ` · ${reason}` : ''}
+                          </p>
+                        )}
+                      />
+                    )
+                  })}
                 </div>
               )}
             </section>

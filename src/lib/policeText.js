@@ -1,7 +1,7 @@
 import { taipeiDay } from './hours'
 
-const CASH = /新[臺台]幣[^，,、。;；]*/g
-const CASH_WORDS = /現金|紙幣|紙鈔|硬幣|銅板|外幣|美金|美元|日[幣圓]|歐元|港幣|人民幣|[百佰伍仟千]元鈔|元鈔|若干元/g
+const MONEY_MARK = /新[臺台]幣|現金|紙幣|紙鈔|元鈔|硬幣|銅板|外幣|美金|美元|日[幣圓]|歐元|港幣|人民幣|[元鈔]/
+const MONEY_STRIP = /新[臺台]幣|現金|紙幣|紙鈔|元鈔|硬幣|銅板|外幣|美金|美元|日[幣圓]|歐元|港幣|人民幣|[零〇一二三四五六七八九十百千萬億壹貳參肆伍陸柒捌玖拾佰仟兩两]|若干|[0-9０-９]|[元鈔張枚個顆份只]/g
 
 export const POLICE_FILTERS = [
   { id: 'wallet', en: 'Wallet', zh: '皮夾、錢包', terms: ['皮夾', '錢包'] },
@@ -35,15 +35,17 @@ export function shortStation(station, precinctLabel) {
   return `${precinctLabel} · ${local}`
 }
 
+function isMoneySegment(segment) {
+  const text = String(segment || '').trim()
+  if (!text || !MONEY_MARK.test(text)) return false
+  return text.replace(MONEY_STRIP, '').replace(/[.,，、。；;：:\s]/g, '').length === 0
+}
+
 export function isCashOnly(text) {
   const items = displayNoticeText(text)
-  if (!/幣|鈔|現金|元/.test(items)) return false
-  const rest = items
-    .replace(CASH, '')
-    .replace(CASH_WORDS, '')
-    .replace(/若干/g, '')
-    .replace(/[0-9０-９.,，、。；;：:\s顆張枚個份元]/g, '')
-  return rest.length === 0
+  if (!items) return false
+  const parts = items.split(/[、，,]/).map((part) => part.trim()).filter(Boolean)
+  return parts.length > 0 && parts.every(isMoneySegment)
 }
 
 export function matchesFilter(notice, filter) {
