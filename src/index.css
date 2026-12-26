@@ -290,6 +290,10 @@ input[type="date"] { padding-right: 8px; }
 .password-toggle:hover { color: var(--navy); }
 .password-toggle svg { width: 20px; height: 20px; }
 .password-hint { margin: 0; font-size: 0.8125rem; }
+.password-strength { margin: -8px 0 0; font-size: 0.8125rem; font-weight: 600; }
+.password-strength.is-weak { color: #b42318; }
+.password-strength.is-ok { color: #8a5a00; }
+.password-strength.is-strong { color: #0f766e; }
 .password-match { position: relative; display: flex; align-items: center; margin: 0; min-height: 18px; color: #0f766e; }
 .password-match svg { width: 16px; height: 16px; }
 .sr-only {
@@ -519,6 +523,8 @@ input[type="date"] { padding-right: 8px; }
 .table-wrap { overflow-x: auto; max-width: 100%; }
 table { width: 100%; border-collapse: collapse; background: white; }
 th, td { text-align: left; padding: 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+.activity-changes { margin: 6px 0 0; padding-left: 1.1rem; color: var(--muted); font-size: 0.875rem; }
+.activity-changes li + li { margin-top: 2px; }
 .row-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
 .claim-card, .pickup-highlight {
   background: white;

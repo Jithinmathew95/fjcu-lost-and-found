@@ -3,7 +3,7 @@ import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../auth'
 import { useI18n } from '../i18n'
 import { ConfirmPasswordField, PasswordField } from '../components/PasswordField'
-import { MIN_PASSWORD_LENGTH, passwordsMatch } from '../lib/password'
+import { MIN_PASSWORD_LENGTH, passwordStrength, passwordsMatch } from '../lib/password'
 import { supabase } from '../lib/supabase'
 import { localizedName } from '../lib/format'
 
@@ -22,6 +22,7 @@ export default function Signup() {
   const [offices, setOffices] = useState([])
   const [error, setError] = useState('')
   const [saving, setSaving] = useState(false)
+  const strength = passwordStrength(password)
 
   useEffect(() => {
     if (!supabase) return
@@ -85,6 +86,11 @@ export default function Signup() {
             minLength={MIN_PASSWORD_LENGTH}
             hint={t('passwordRule')}
           />
+          {strength && (
+            <p className={`password-strength is-${strength}`} role="status">
+              {t('passwordStrength')}: {t(strength === 'strong' ? 'passwordStrong' : strength === 'ok' ? 'passwordOk' : 'passwordWeak')}
+            </p>
+          )}
           <ConfirmPasswordField
             id="signup-confirm"
             password={password}
